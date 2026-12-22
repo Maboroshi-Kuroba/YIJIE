@@ -93,7 +93,7 @@ if (shot?.data) {
 console.log('ERRORS', JSON.stringify(errors));
 ws.close();
 spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F']);
-const ok = info.title === '棋类游戏合集' && info.versionText === `v${PKG_VERSION}` && info.desktopVersion === PKG_VERSION
+const ok = info.title.startsWith('YIJIE') && info.versionText === `v${PKG_VERSION}` && info.desktopVersion === PKG_VERSION
   && info.cards >= 19 && info.homeVisible && info.tavernCard
   && game.tvTable && game.cards === 5 && game.seats === 3 && game.figure3d >= 3 && game.persona3d >= 1 && game.img3d === 0 && game.bgImgOk
   && errors.length === 0;

@@ -1,0 +1,17 @@
+{
+  "version": "1.2.0",
+  "pubDate": "2026-12-22",
+  "notes": "首次开源发布：中英日三语界面、19 款棋牌、实时 3D 角色、牌桌演出与 GitHub 自动更新。",
+  "files": {
+    "setup": {
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.0/YIJIE-1.2.0-Setup.exe",
+      "size": 134811209,
+      "sha256": "238ed2e244fffdae1976be7a08fd0c1bab26aea90426476c702e3f2e5b30a379"
+    },
+    "portable": {
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.0/YIJIE-1.2.0-Portable.exe",
+      "size": 121564004,
+      "sha256": "75fa8e783ad6bc20c312cd63945cf290eddff63a34ec2654a8dfdf18155a756e"
+    }
+  }
+}
