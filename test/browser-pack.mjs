@@ -72,7 +72,12 @@ await sleep(800);
 const escBase = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 };
 await cmd('Input.dispatchKeyEvent', { type: 'keyDown', ...escBase });
 await cmd('Input.dispatchKeyEvent', { type: 'keyUp', ...escBase });
-await sleep(600);
+// 软件 WebGL 首次初始化可能慢于 600ms，等 3D 画布真正完成布局再断言
+for (let i = 0; i < 16; i++) {
+  const ready = await js(`[...document.querySelectorAll('.ai-3d-canvas')].filter(c => c.width > 20 && c.height > 20).length >= 4`);
+  if (ready) break;
+  await sleep(250);
+}
 const game = await js(`(() => ({
   tvTable: !!document.querySelector('.tv-table'),
   cards: document.querySelectorAll('.tv-card-slot').length,

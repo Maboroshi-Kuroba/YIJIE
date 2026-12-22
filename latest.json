@@ -1,17 +1,17 @@
 {
-  "version": "1.2.0",
+  "version": "1.2.1",
   "pubDate": "2026-12-22",
-  "notes": "首次开源发布：中英日三语界面、19 款棋牌、实时 3D 角色、牌桌演出与 GitHub 自动更新。",
+  "notes": "重做游戏内 3D 角色：柔和五官与服饰细节；西家/东家侧身朝向桌心；双面人回归赌场老板形象，移除执法帽，保留灰红对半与半机械义体。",
   "files": {
     "setup": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.0/YIJIE-1.2.0-Setup.exe",
-      "size": 134811209,
-      "sha256": "238ed2e244fffdae1976be7a08fd0c1bab26aea90426476c702e3f2e5b30a379"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.1/YIJIE-1.2.1-Setup.exe",
+      "size": 134811716,
+      "sha256": "e3da0cf962f2a3aae3dbc6b2328be844cca69861a13e88775af16698b841f67d"
     },
     "portable": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.0/YIJIE-1.2.0-Portable.exe",
-      "size": 121564004,
-      "sha256": "75fa8e783ad6bc20c312cd63945cf290eddff63a34ec2654a8dfdf18155a756e"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.1/YIJIE-1.2.1-Portable.exe",
+      "size": 121550800,
+      "sha256": "5cb83736a5722b694b3d19725817bf369315afaee7136785e07876093adec059"
     }
   }
 }
