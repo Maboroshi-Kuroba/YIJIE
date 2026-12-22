@@ -1,17 +1,17 @@
 {
-  "version": "1.2.1",
+  "version": "1.2.2",
   "pubDate": "2026-12-22",
-  "notes": "重做游戏内 3D 角色：柔和五官与服饰细节；西家/东家侧身朝向桌心；双面人回归赌场老板形象，移除执法帽，保留灰红对半与半机械义体。",
+  "notes": "全部可见署名统一为 コードマスター（Code Master）；修复后台/隐藏窗口恢复后 3D 角色首帧空白。",
   "files": {
     "setup": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.1/YIJIE-1.2.1-Setup.exe",
-      "size": 134811716,
-      "sha256": "e3da0cf962f2a3aae3dbc6b2328be844cca69861a13e88775af16698b841f67d"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.2/YIJIE-1.2.2-Setup.exe",
+      "size": 134811985,
+      "sha256": "2977ebc6a674433e318b2cd3b690505184ba685aa95dc0324b9ee998a8732273"
     },
     "portable": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.1/YIJIE-1.2.1-Portable.exe",
-      "size": 121550800,
-      "sha256": "5cb83736a5722b694b3d19725817bf369315afaee7136785e07876093adec059"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.2/YIJIE-1.2.2-Portable.exe",
+      "size": 121547980,
+      "sha256": "5c3815507fd473471f419e3edfad0822a13babb044cd8293f0069782a23f3eef"
     }
   }
 }
