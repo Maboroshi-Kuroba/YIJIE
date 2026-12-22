@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YIJIE 弈界</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" data-i18n="app.mark">弈</div>
+        <div>
+          <h1 data-i18n="app.brand">YIJIE</h1>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn ghost upd-btn" id="btn-update" data-i18n-title="top.update" title="检查更新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg><span id="btn-update-text" data-i18n="top.update">检查更新</span><i class="upd-dot" id="btn-update-dot" hidden></i></button>
+        <span class="version" id="version"></span>
+        <button class="btn ghost" id="btn-home" data-i18n="top.home">主页</button>
+        <button class="btn ghost" id="btn-fullscreen" data-i18n-title="im.exit" title="全屏模式（F11 / Alt+Enter）"><svg class="im-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h6V3M21 9h-6V3M3 15h6v6M21 15h-6v6"/></svg><span data-i18n="top.fullscreen">全屏</span></button>
+        <button class="btn ghost" id="btn-voice" data-i18n="top.voiceOff">配音：关</button>
+        <button class="btn ghost" id="btn-lang" data-i18n-title="top.language" title="语言"><span id="btn-lang-text">中文</span></button>
+        <button class="btn ghost" id="btn-theme" data-i18n="top.theme">主题</button>
+        <button class="btn ghost" id="btn-help" data-i18n="top.rules">规则速查</button>
+      </div>
+    </header>
+
+    <section id="home-page" class="home-page">
+      <div class="home-hero">
+        <div class="home-hero-text">
+          <div class="home-kicker" data-i18n="app.kicker">MARCO 的代码实验室 · 游戏合集</div>
+          <h2 data-i18n="app.hero">十九款棋牌，一局尽兴</h2>
+          <p data-i18n="app.heroSub">从象棋到掼蛋，挑一款开局。支持人机对弈、AI 配音、自定义主题与棋谱复盘。</p>
+          <div class="home-stats">
+            <span><b id="home-count">19</b> <span data-i18n="app.games">款游戏</span></span>
+            <span data-i18n="app.ai">人机对弈</span>
+            <span data-i18n="app.record">棋谱复盘</span>
+            <span data-i18n="app.theme">自定义主题</span>
+            <span data-i18n="app.voice3d">实时 3D 角色</span>
+          </div>
+        </div>
+        <div class="home-hero-art" aria-hidden="true">
+          <div class="home-art-tile t1" data-i18n="app.mark">弈</div>
+          <div class="home-art-tile t2">牌</div>
+          <div class="home-art-tile t3">智</div>
+        </div>
+      </div>
+      <div id="home-groups" class="home-groups"></div>
+      <div class="home-foot" data-i18n="app.homeFoot">点卡片开始</div>
+    </section>
+
+    <div class="layout" id="layout" hidden>
+      <main class="stage">
+        <div class="stage-head">
+          <div>
+            <h2 id="game-title">—</h2>
+            <p id="game-desc"></p>
+          </div>
+          <div class="controls">
+            <button class="btn" id="btn-restart" data-i18n="stage.restart">重新开始</button>
+            <button class="btn ghost" id="btn-undo" data-i18n="stage.undo">悔棋</button>
+            <button class="btn ghost" id="btn-record" data-i18n="stage.record">棋谱</button>
+          </div>
+        </div>
+
+        <div class="statusbar">
+          <span class="turn-dot" id="turn-dot"></span>
+          <span id="status" data-i18n="stage.ready">准备中</span>
+          <span class="spacer"></span>
+          <span id="move-count" class="muted" data-i18n="stage.move">第 0 手</span>
+        </div>
+
+        <div class="ai-bar" id="ai-bar">
+          <label class="ai-switch"><input type="checkbox" id="ai-enabled"><span data-i18n="stage.ai">人机对弈</span></label>
+          <label class="ai-field"><span data-i18n="stage.difficulty">难度</span><select id="ai-level"></select></label>
+          <label class="ai-field"><span data-i18n="stage.aiSide">AI 执</span><select id="ai-side"><option value="1" data-i18n="stage.second">后手</option><option value="0" data-i18n="stage.first">先手</option></select></label>
+          <span class="ai-hint" id="ai-hint" data-i18n="stage.aiHint">选择难度后即可与电脑对弈</span>
+        </div>
+
+        <div class="persona-card" id="persona-card" hidden>
+          <div class="persona-avatar" id="persona-avatar" aria-hidden="true"></div>
+          <div class="persona-info">
+            <div class="persona-name" id="persona-name"></div>
+            <div class="persona-title" id="persona-title"></div>
+            <div class="persona-motto" id="persona-motto"></div>
+            <div class="persona-quote" id="persona-quote"></div>
+          </div>
+        </div>
+
+        <div class="board-area" id="board-area">
+          <div id="board" class="board"></div>
+          <div id="hand-area" class="hand-area"></div>
+        </div>
+
+        <div id="card-table" class="card-table" hidden></div>
+
+        <div id="actions" class="actions"></div>
+
+        <div class="rules-panel" id="rules-panel">
+          <h3 data-i18n="rules.title">规则速查</h3>
+          <ul id="rules-list"></ul>
+        </div>
+
+        <div class="record-panel" id="record-panel" hidden>
+          <div class="record-head">
+            <h3><span data-i18n="record.title">棋谱</span> <span id="record-count" class="muted"></span></h3>
+            <div class="record-nav">
+              <button class="btn ghost mini" id="rv-first" data-i18n-title="record.first" title="回到开局">⏮</button>
+              <button class="btn ghost mini" id="rv-prev" data-i18n-title="record.prev" title="上一步">◀</button>
+              <button class="btn ghost mini" id="rv-next" data-i18n-title="record.next" title="下一步">▶</button>
+              <button class="btn ghost mini" id="rv-last" data-i18n-title="record.last" title="最新一步">⏭</button>
+              <button class="btn mini" id="rv-exit" hidden data-i18n="record.exit">退出复盘</button>
+            </div>
+          </div>
+          <div class="record-hint" id="record-hint" data-i18n="record.hint">点棋谱任一步即可复盘当时的局面</div>
+          <ol class="record-list" id="record-list"></ol>
+        </div>
+      </main>
+    </div>
+
+    <div class="theme-panel" id="theme-panel" hidden>
+      <div class="theme-head">
+        <h3 data-i18n="theme.title">自定义主题</h3>
+        <button class="btn ghost mini" id="theme-close" data-i18n="theme.close">关闭</button>
+      </div>
+      <div class="theme-fields">
+        <label class="theme-field"><span data-i18n="theme.suit">花色样式</span><select id="theme-suit"></select></label>
+        <label class="theme-field"><span data-i18n="theme.face">牌面样式</span><select id="theme-face"></select></label>
+        <label class="theme-field"><span data-i18n="theme.back">牌背款式</span><select id="theme-back"></select></label>
+        <label class="theme-field"><span data-i18n="theme.felt">桌面配色</span><select id="theme-felt"></select></label>
+      </div>
+      <div class="theme-preview">
+        <div><div class="theme-preview-label" data-i18n="theme.facePreview">牌面</div><div id="theme-preview-face"></div></div>
+        <div><div class="theme-preview-label" data-i18n="theme.backPreview">牌背</div><div id="theme-preview-back"></div></div>
+      </div>
+      <div class="theme-hint" data-i18n="theme.hint">设置会自动保存，切换后立即应用到斗地主、掼蛋与 UNO。</div>
+    </div>
+
+    <!-- 沉浸全屏：四角图标控件，只有游戏界面与棋盘留在中央 -->
+    <div id="immersive-ui" hidden>
+      <div class="im-corner im-top-right">
+        <button class="im-btn im-update-btn" id="im-update" data-i18n-title="im.update" data-i18n-aria="im.update" title="检查更新" aria-label="检查更新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg><i class="upd-dot" id="im-update-dot" hidden></i></button>
+        <button class="im-btn" id="im-exit" data-i18n-title="im.exit" data-i18n-aria="im.exit" title="退出全屏（F11 / Alt+Enter / Esc）" aria-label="退出全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6"/></svg></button>
+        <button class="im-btn im-home-btn" id="im-home" data-i18n-title="im.home" data-i18n-aria="im.home" title="回大厅" aria-label="回大厅"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><rect x="6.5" y="6.5" width="4.5" height="4.5" rx="1"/><rect x="13" y="6.5" width="4.5" height="4.5" rx="1"/><rect x="6.5" y="13" width="4.5" height="4.5" rx="1"/><rect x="13" y="13" width="4.5" height="4.5" rx="1"/></svg></button>
+        <button class="im-btn" id="im-minimize" data-i18n-title="im.minimize" data-i18n-aria="im.minimize" title="最小化窗口" aria-label="最小化窗口"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button>
+        <button class="im-btn im-close-btn" id="im-close" data-i18n-title="im.close" data-i18n-aria="im.close" title="关闭程序" aria-label="关闭程序"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+
+      <div class="im-corner im-bottom-left">
+        <div class="im-menu" id="im-menu-left" hidden>
+          <div class="im-menu-title" data-i18n="im.menu">游戏功能</div>
+          <button class="im-item" data-im="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3V3z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span data-i18n="im.rules">规则速查</span></button>
+          <button class="im-item" data-im="record"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/><circle cx="17" cy="16" r="1.6"/></svg><span data-i18n="im.record">棋谱 / 复盘</span></button>
+          <button class="im-item" data-im="restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg><span data-i18n="im.restart">重新开始</span></button>
+          <button class="im-item" data-im="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span data-i18n="im.undo">悔棋</span></button>
+          <button class="im-item" id="im-ai-item" data-im="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="10" r="1.3" fill="currentColor"/><circle cx="15" cy="10" r="1.3" fill="currentColor"/><path d="M9 15h6"/></svg><span data-i18n="im.ai">人机对弈</span></button>
+          <button class="im-item" data-im="voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span data-i18n="im.voice">AI 配音</span></button>
+          <button class="im-item" data-im="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0 0 18c1.7 0 2.2-1.3 1.3-2.2-.9-1 0-2.3 1.4-2.3H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg><span data-i18n="im.theme">自定义主题</span></button>
+          <button class="im-item" data-im="lang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span data-i18n="im.language">语言 / Language / 言語</span></button>
+          <button class="im-item" data-im="update"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg><span data-i18n="im.update">检查更新</span></button>
+        </div>
+        <button class="im-btn im-square" id="im-toggle-left" data-i18n-title="im.expand" data-i18n-aria="im.expand" title="规则、棋谱等" aria-label="展开游戏规则与工具"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C6.5 4 9.5 4 12 5.5v14c-2.5-1.5-5.5-1.5-8 0v-14z"/><path d="M20 5.5C17.5 4 14.5 4 12 5.5v14c2.5-1.5 5.5-1.5 8 0v-14z"/></svg></button>
+      </div>
+
+      <div class="im-corner im-bottom-right">
+        <button class="im-btn im-card-only" id="im-magic" data-i18n-title="im.magic" data-i18n-aria="im.magic" title="我要洗牌" aria-label="我要洗牌"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="9" height="13" rx="1.5" transform="rotate(-9 7.5 12.5)"/><rect x="12" y="6" width="9" height="13" rx="1.5" transform="rotate(9 16.5 12.5)"/><path d="M6 1.5l.8 1.7 1.7.8-1.7.8L6 6.5l-.8-1.7-1.7-.8 1.7-.8z"/></svg></button>
+        <button class="im-btn im-card-only" id="im-redeal" data-i18n-title="im.redeal" data-i18n-aria="im.redeal" title="换一手牌" aria-label="换一手牌"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="14" rx="1.5"/><path d="M20 11a6 6 0 1 1-1.8-4.3"/><path d="M20 4v5h-5"/></svg></button>
+        <button class="im-btn im-card-only" id="im-suit" data-i18n-title="im.suit" data-i18n-aria="im.suit" title="玩花色开关" aria-label="玩花色开关"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l3 3-3 3-3-3zM12 15l3 3-3 3-3-3zM3 12l3-3 3 3-3 3zM15 12l3-3 3 3-3 3z"/></svg></button>
+        <button class="im-btn" id="im-theme" data-i18n-title="im.theme" data-i18n-aria="im.theme" title="自定义主题" aria-label="自定义主题"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0 0 18c1.7 0 2.2-1.3 1.3-2.2-.9-1 0-2.3 1.4-2.3H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg></button>
+        <button class="im-btn" id="im-voice" data-i18n-title="im.voice" data-i18n-aria="im.voice" title="AI 配音开关" aria-label="AI 配音开关"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <button id="update-pill" class="update-pill" hidden>
+    <span class="upd-pill-dot"></span>
+    <span class="upd-pill-text" id="update-pill-text"></span>
+    <span class="upd-pill-bar" id="update-pill-bar-wrap" hidden><i id="update-pill-bar-fill"></i></span>
+  </button>
+  <div class="update-mask" id="update-panel" hidden>
+    <div class="update-card" role="dialog" aria-modal="true" aria-labelledby="update-title">
+      <div class="update-head">
+        <h3 id="update-title" data-i18n="upd.title">软件更新</h3>
+        <span class="update-cur" id="update-current"></span>
+        <button class="btn ghost mini" id="update-close" data-i18n="upd.close">关闭</button>
+      </div>
+      <div class="update-status" id="update-status" data-i18n="upd.idle">尚未检查更新</div>
+      <div class="update-progress" id="update-progress" hidden><i id="update-bar"></i></div>
+      <div class="update-notes" id="update-notes" hidden></div>
+      <div class="update-actions">
+        <button class="btn" id="update-check-btn" data-i18n="upd.check">检查更新</button>
+        <button class="btn primary" id="update-download-btn" hidden data-i18n="upd.download">下载更新</button>
+        <button class="btn primary" id="update-install-btn" hidden data-i18n="upd.install">立即重启并安装</button>
+      </div>
+      <div class="update-src">
+        <label class="update-label" for="update-feed-input" data-i18n="upd.feedLabel">更新源</label>
+        <div class="update-feed-row">
+          <input id="update-feed-input" type="text" spellcheck="false" autocomplete="off" placeholder="共享文件夹 / 本地目录 / https://…/latest.json" data-i18n-placeholder="upd.feedHint">
+          <button class="btn mini" id="update-feed-save" data-i18n="upd.feedSave">保存</button>
+        </div>
+        <div class="update-hint" id="update-feed-hint" data-i18n="upd.feedHint">本地目录、file:// 或 http(s) 地址，指向含 latest.json 的更新目录</div>
+        <label class="update-opt"><input type="checkbox" id="update-auto-check"><span data-i18n="upd.autoCheck">启动时自动检查更新</span></label>
+        <label class="update-opt"><input type="checkbox" id="update-auto-download"><span data-i18n="upd.autoDownload">发现新版本后自动下载</span></label>
+      </div>
+      <div class="update-foot" id="update-foot"></div>
+    </div>
+  </div>
+  <a id="btn-github" href="https://github.com/Marco2015-coder/YIJIE" target="_blank" rel="noopener" hidden>GitHub</a>
+  <div id="toast" class="toast"></div>
+  <script src="./dist/renderer.js"></script>
+</body>
+</html>

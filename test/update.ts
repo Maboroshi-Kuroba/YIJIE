@@ -1,0 +1,130 @@
+/**
+ * 自动更新纯逻辑回归：版本比较、清单解析、更新源 / 文件地址解析、按运行形态选包。
+ */
+import assert from 'node:assert/strict';
+import {
+  compareVersions, parseManifest, pickUpdateFile, resolveAsset, resolveFeed, safeFileName, DEFAULT_FEED,
+} from '../src/update-core';
+
+// 1. 版本比较
+{
+  assert.equal(compareVersions('1.0.0', '1.0.0'), 0);
+  assert.equal(compareVersions('1.0.1', '1.0.0'), 1);
+  assert.equal(compareVersions('1.0.0', '1.0.1'), -1);
+  assert.equal(compareVersions('v1.2.0', '1.2'), 0);
+  assert.equal(compareVersions('1.10.0', '1.9.9'), 1);
+  assert.equal(compareVersions('2.0', '10.0'), -1);
+  assert.equal(compareVersions('1.1.0-beta.1', '1.1.0'), 0, '只看数字段');
+  assert.equal(compareVersions('1.2.3', '1.2.3.1'), -1);
+  assert.equal(compareVersions('1.2.3.0', '1.2.3'), 0);
+}
+
+// 2. 更新源解析
+{
+  const httpDir = resolveFeed('https://example.com/chess');
+  assert.equal(httpDir?.kind, 'http');
+  assert.equal(httpDir?.manifestUrl, 'https://example.com/chess/latest.json');
+  assert.equal(httpDir?.base, 'https://example.com/chess/');
+
+  const httpSlash = resolveFeed('https://example.com/chess/');
+  assert.equal(httpSlash?.manifestUrl, 'https://example.com/chess/latest.json');
+
+  const httpJson = resolveFeed('https://example.com/u/latest.json?t=1');
+  assert.equal(httpJson?.kind, 'http');
+  assert.equal(httpJson?.manifestUrl, 'https://example.com/u/latest.json?t=1');
+  assert.equal(httpJson?.base, 'https://example.com/u/');
+
+  const localDir = resolveFeed('F:\\chess\\installers\\');
+  assert.equal(localDir?.kind, 'local');
+  assert.equal(localDir?.manifestUrl, 'F:/chess/installers/latest.json');
+  assert.equal(localDir?.base, 'F:/chess/installers/');
+
+  const localJson = resolveFeed('D:/upd/latest.json');
+  assert.equal(localJson?.kind, 'local');
+  assert.equal(localJson?.manifestUrl, 'D:/upd/latest.json');
+  assert.equal(localJson?.base, 'D:/upd/');
+
+  const fileUrl = resolveFeed('file:///D:/upd/latest.json');
+  assert.equal(fileUrl?.kind, 'local');
+  assert.equal(fileUrl?.manifestUrl.replace(/\\/g, '/'), 'D:/upd/latest.json');
+
+  assert.equal(resolveFeed(''), null);
+  assert.equal(resolveFeed('   '), null);
+  assert.equal(DEFAULT_FEED, 'https://raw.githubusercontent.com/Marco2015-coder/YIJIE/main/latest.json');
+}
+
+// 3. 清单解析
+{
+  const m = parseManifest(JSON.stringify({
+    version: 'v1.2.0',
+    notes: '修了点小问题',
+    pubDate: '2026-12-21',
+    files: {
+      setup: { url: 'ChessCollection-1.2.0-Setup.exe', size: 123, sha256: 'A'.repeat(64) },
+      portable: 'ChessCollection-1.2.0-Portable.exe',
+    },
+  }));
+  assert.equal(m.version, '1.2.0');
+  assert.equal(m.notes, '修了点小问题');
+  assert.equal(m.pubDate, '2026-12-21');
+  assert.equal(m.files.setup?.url, 'ChessCollection-1.2.0-Setup.exe');
+  assert.equal(m.files.setup?.size, 123);
+  assert.equal(m.files.setup?.sha256, 'a'.repeat(64));
+  assert.equal(m.files.portable?.url, 'ChessCollection-1.2.0-Portable.exe');
+  assert.equal(m.files.portable?.size, undefined);
+
+  // 非法 sha 直接丢弃，不参与校验
+  const badSha = parseManifest(JSON.stringify({ version: '1.0.1', files: { setup: { url: 'a.exe', sha256: 'xyz' } } }));
+  assert.equal(badSha.files.setup?.sha256, undefined);
+
+  assert.equal(parseManifest('{"version":"1.0.0"}').notes, '');
+  assert.throws(() => parseManifest('not json'));
+  assert.throws(() => parseManifest('[]'));
+  assert.throws(() => parseManifest('{"version":"abc"}'));
+  assert.throws(() => parseManifest('{}'));
+}
+
+// 4. 相对 / 绝对文件地址解析
+{
+  const locDir = resolveFeed('F:/chess/installers')!;
+  const a1 = resolveAsset(locDir.base, locDir.kind, 'ChessCollection-1.2.0-Setup.exe');
+  assert.deepEqual(a1, { kind: 'local', url: 'F:/chess/installers/ChessCollection-1.2.0-Setup.exe' });
+
+  const a2 = resolveAsset(locDir.base, locDir.kind, 'D:/other/x.exe');
+  assert.equal(a2.url, 'D:/other/x.exe');
+
+  const a3 = resolveAsset(locDir.base, locDir.kind, 'sub/y.exe');
+  assert.equal(a3.url, 'F:/chess/installers/sub/y.exe');
+
+  const locHttp = resolveFeed('https://cdn.example.com/upd/')!;
+  const b1 = resolveAsset(locHttp.base, locHttp.kind, 'ChessCollection-1.2.0-Setup.exe');
+  assert.deepEqual(b1, { kind: 'http', url: 'https://cdn.example.com/upd/ChessCollection-1.2.0-Setup.exe' });
+  const b2 = resolveAsset(locHttp.base, locHttp.kind, 'https://other.example.com/x.exe');
+  assert.equal(b2.kind, 'http');
+  assert.equal(b2.url, 'https://other.example.com/x.exe');
+  const b3 = resolveAsset(locHttp.base, locHttp.kind, '../alt/x.exe');
+  assert.equal(b3.url, 'https://cdn.example.com/alt/x.exe');
+}
+
+// 5. 按运行形态选包与文件名清洗
+{
+  const m = parseManifest(JSON.stringify({
+    version: '1.2.0',
+    files: { setup: 'S.exe', portable: 'P.exe' },
+  }));
+  assert.equal(pickUpdateFile(m, 'installed')?.url, 'S.exe');
+  assert.equal(pickUpdateFile(m, 'portable')?.url, 'P.exe');
+  assert.equal(pickUpdateFile(m, 'dev')?.url, 'S.exe');
+
+  const onlySetup = parseManifest(JSON.stringify({ version: '1.2.0', files: { setup: 'S.exe' } }));
+  assert.equal(pickUpdateFile(onlySetup, 'portable'), undefined);
+
+  assert.equal(safeFileName('F:/chess/installers/ChessCollection-1.2.0-Setup.exe', 'x.exe'), 'ChessCollection-1.2.0-Setup.exe');
+  assert.equal(safeFileName('https://a.com/d/f.exe?token=1#x', 'x.exe'), 'f.exe');
+  assert.equal(safeFileName('', 'fallback.exe'), 'fallback.exe');
+  assert.equal(safeFileName('https://a.com/', 'fallback.exe'), 'fallback.exe');
+  assert.equal(safeFileName('https://a.com', 'fallback.exe'), 'fallback.exe');
+  assert.equal(safeFileName('a/b/c:bad*.exe', 'fallback.exe'), 'c_bad_.exe');
+}
+
+console.log('update: ALL OK');

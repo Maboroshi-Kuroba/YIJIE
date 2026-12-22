@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 168" width="120" height="168">
+  <!-- 黑羽快斗同款：象牙白底 + 礼帽单片眼镜 -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f2ea"/>
+      <stop offset="0.5" stop-color="#e9edf1"/>
+      <stop offset="1" stop-color="#d9e2ea"/>
+    </linearGradient>
+    <linearGradient id="ln" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f4c78"/>
+      <stop offset="1" stop-color="#6f8cb4"/>
+    </linearGradient>
+    <pattern id="micro" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="0.6" fill="#9fb3cc" opacity="0.28"/>
+    </pattern>
+    <g id="corner">
+      <path d="M0,0 L14,0 L14,2 L2,2 L2,14 L0,14 Z" fill="url(#ln)" opacity="0.82"/>
+      <circle cx="5" cy="5" r="1.3" fill="#c9a227" opacity="0.9"/>
+    </g>
+    
+  </defs>
+
+  <rect x="1" y="1" width="118" height="166" rx="8" fill="url(#bg)"/>
+  <rect x="1" y="1" width="118" height="166" rx="8" fill="url(#micro)"/>
+  <rect x="5" y="5" width="110" height="158" rx="5" fill="none" stroke="url(#ln)" stroke-width="1.6"/>
+  <rect x="9" y="9" width="102" height="150" rx="3" fill="none" stroke="#7d99bd" stroke-width="0.7" opacity="0.72"/>
+
+  <use href="#corner" x="12" y="12"/>
+  <use href="#corner" x="108" y="12" transform="translate(120,0) scale(-1,1)"/>
+  <use href="#corner" x="12" y="156" transform="translate(0,168) scale(1,-1)"/>
+  <use href="#corner" x="108" y="156" transform="translate(120,168) scale(-1,-1)"/>
+
+  <g transform="translate(60,84)">
+    
+    <circle r="40" fill="none" stroke="#2f4c78" stroke-width="1" opacity="0.55"/>
+    <circle r="34" fill="none" stroke="#c9a227" stroke-width="0.7" opacity="0.7"/>
+    <path d="M-18,-6 L-14,-26 Q0,-31 14,-26 L18,-6 Z" fill="#1d2a44"/>
+    <rect x="-25" y="-9" width="50" height="5.5" rx="2.5" fill="#1d2a44"/>
+    <path d="M-15,-17 L15,-17 L16,-13 L-16,-13 Z" fill="#3f7bb5"/>
+    <circle cx="13" cy="11" r="9" fill="none" stroke="#c9a227" stroke-width="1.8"/>
+    <path d="M21,16 Q27,23 24,31" fill="none" stroke="#c9a227" stroke-width="0.9"/>
+    <path d="M-30,-24 L-28,-18 L-22,-16 L-28,-14 L-30,-8 L-32,-14 L-38,-16 L-32,-18 Z" fill="#6f8cb4" opacity="0.8"/>
+    <text x="0" y="37" font-size="9" text-anchor="middle" font-family="serif" fill="#2f4c78" letter-spacing="1">KAITO</text>
+  </g>
+</svg>

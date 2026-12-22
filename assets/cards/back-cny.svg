@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 168" width="120" height="168">
+  <!-- 春节红金：朱红底 + 金色回纹边框 + 灯笼「福」徽 -->
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".4" r=".8">
+      <stop offset="0" stop-color="#c22e2a"/>
+      <stop offset="1" stop-color="#8f1c18"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7dc8a"/>
+      <stop offset="1" stop-color="#d4a63a"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="118" height="166" rx="8" fill="url(#bg)"/>
+  <rect x="4" y="4" width="112" height="160" rx="6" fill="none" stroke="url(#gold)" stroke-width="1.5"/>
+  <!-- 回纹边饰 -->
+  <g fill="none" stroke="url(#gold)" stroke-width="1" opacity=".85">
+    <path d="M10 14 h14 v6 h-10 v-2 h6 M110 14 h-14 v6 h10 v-2 h-6"/>
+    <path d="M10 154 h14 v-6 h-10 v2 h6 M110 154 h-14 v-6 h10 v2 h-6"/>
+  </g>
+  <!-- 灯笼 -->
+  <g stroke="url(#gold)" stroke-width="1.1" fill="none">
+    <path d="M60 30 v6" />
+    <path d="M45 44 Q45 36 60 36 Q75 36 75 44 L75 58 Q75 66 60 66 Q45 66 45 58 Z" fill="rgba(255,215,110,.16)"/>
+    <path d="M49 40 Q47 51 49 62 M60 36 V66 M71 40 Q73 51 71 62"/>
+    <path d="M52 66 L52 72 H68 L68 66" fill="none"/>
+    <path d="M54 72 Q54 78 60 78 Q66 78 66 72" />
+  </g>
+  <circle cx="60" cy="51" r="1.6" fill="url(#gold)"/>
+  <!-- 中央「福」 -->
+  <text x="60" y="118" font-size="34" text-anchor="middle" fill="url(#gold)" font-family="'DottedSongti','STKaiti','KaiTi',serif" font-weight="700">福</text>
+  <!-- 底部如意云 -->
+  <g fill="none" stroke="url(#gold)" stroke-width="1.1" opacity=".9">
+    <path d="M38 146 Q44 138 50 146 Q56 136 60 146 Q64 136 70 146 Q76 138 82 146"/>
+  </g>
+</svg>

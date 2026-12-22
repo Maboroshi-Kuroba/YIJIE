@@ -1,0 +1,87 @@
+{
+  "name": "yijie",
+  "version": "1.2.0",
+  "description": "YIJIE 弈界 — 19 board & card games with AI opponents, voice lines, live 3D characters and cross-platform auto-update.",
+  "license": "MIT",
+  "author": {
+    "name": "Marco (コードマスター)",
+    "email": "3844161871@qq.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Marco2015-coder/YIJIE.git"
+  },
+  "homepage": "https://github.com/Marco2015-coder/YIJIE#readme",
+  "bugs": {
+    "url": "https://github.com/Marco2015-coder/YIJIE/issues"
+  },
+  "type": "commonjs",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npm run build && node start.mjs",
+    "typecheck": "tsc --noEmit",
+    "pack": "npm run build && electron-builder --win nsis portable --x64",
+    "pack:dir": "npm run build && electron-builder --win --dir --x64",
+    "test": "tsx test/smoke.ts && tsx test/regression.ts && tsx test/ai.ts && tsx test/record.ts && tsx test/uno.ts && tsx test/junqi.ts && tsx test/guandan.ts && tsx test/suits.ts && tsx test/shatter.ts && tsx test/tavern.ts && tsx test/deal.ts && tsx test/desk.ts && tsx test/board-talk.ts && tsx test/character-3d.ts && tsx test/i18n.ts && tsx test/update.ts",
+    "feed": "node tools/publish-update.mjs",
+    "source-zip": "git archive --format=zip --output=YIJIE-source.zip HEAD"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "electron": "^45.3.3",
+    "electron-builder": "^26.18.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "build": {
+    "appId": "cn.marco.chess",
+    "productName": "YIJIE 弈界",
+    "copyright": "Copyright © 2026 Marco",
+    "asar": true,
+    "directories": {
+      "output": "installers",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "index.html",
+      "assets/**/*",
+      "src/style.css",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "YIJIE 弈界",
+      "artifactName": "YIJIE-${version}-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "YIJIE-${version}-Portable.${ext}"
+    }
+  },
+  "dependencies": {
+    "@types/three": "^0.188.0",
+    "three": "^0.188.0"
+  }
+}

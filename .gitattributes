@@ -1,0 +1,9 @@
+* text=auto
+*.svg text eol=lf
+*.md text eol=lf
+*.ts text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.png binary
+*.ico binary
+*.ttf binary

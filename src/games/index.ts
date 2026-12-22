@@ -1,0 +1,22 @@
+import type { Game } from '../types';
+import { xiangqi } from './xiangqi';
+import { chess } from './chess';
+import { shogi } from './shogi';
+import { gomoku } from './gomoku';
+import { weiqi } from './weiqi';
+import { checkers } from './checkers';
+import { animal } from './animal';
+import { flight } from './flight';
+import { reversi } from './reversi';
+import { connect4 } from './connect4';
+import { connect6 } from './connect6';
+import { minesweeper } from './minesweeper';
+import { sudoku } from './sudoku';
+import { klotski } from './klotski';
+import { doudizhu } from './doudizhu';
+import { uno } from './uno';
+import { junqi } from './junqi';
+import { guandan } from './guandan';
+import { tavern } from './tavern';
+
+export const games: Game[] = [xiangqi, chess, shogi, gomoku, weiqi, checkers, animal, flight, reversi, connect4, connect6, minesweeper, sudoku, klotski, doudizhu, uno, junqi, guandan, tavern];

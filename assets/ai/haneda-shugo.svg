@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef2f7"/>
+      <stop offset="1" stop-color="#d9e0e9"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#fbf1e6"/>
+      <stop offset="1" stop-color="#e9d6c5"/>
+    </linearGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6d7480"/>
+      <stop offset="1" stop-color="#4a515c"/>
+    </linearGradient>
+    <linearGradient id="kimono" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f4a7a"/>
+      <stop offset="1" stop-color="#1d3054"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 圆形底：将棋棋盘木色 -->
+  <circle cx="80" cy="80" r="78" fill="url(#bg)" stroke="#b9c4d2" stroke-width="2"/>
+  <circle cx="80" cy="80" r="70" fill="none" stroke="#c9d2dd" stroke-width="1" stroke-dasharray="2 4"/>
+
+  <!-- 肩：鼠灰羽织 + 深蓝和服 -->
+  <path d="M22 160 Q24 122 56 112 L104 112 Q136 122 138 160 Z" fill="url(#coat)"/>
+  <path d="M56 112 L80 140 L104 112 Q96 108 80 108 Q64 108 56 112 Z" fill="url(#kimono)"/>
+  <path d="M56 112 L80 140 L70 116 Z" fill="#3a5689"/>
+  <path d="M104 112 L80 140 L90 116 Z" fill="#3a5689"/>
+  <path d="M80 140 L80 160" stroke="#16223c" stroke-width="1.5"/>
+
+  <!-- 脖子 -->
+  <path d="M68 100 L68 116 Q80 124 92 116 L92 100 Z" fill="#e6d0bd"/>
+  <path d="M68 100 L68 116 Q80 124 92 116 L92 100 Z" fill="#000" opacity="0.06"/>
+
+  <!-- 脸：细长、皮肤苍白 -->
+  <path d="M53 52 Q53 33 80 32 Q107 33 107 52 L105 74 Q101 96 80 100 Q59 96 55 74 Z" fill="url(#skin)" stroke="#cbb4a1" stroke-width="1"/>
+  <ellipse cx="52" cy="66" rx="4" ry="6" fill="#ead5c2" stroke="#cbb4a1" stroke-width="0.8"/>
+  <ellipse cx="108" cy="66" rx="4" ry="6" fill="#ead5c2" stroke="#cbb4a1" stroke-width="0.8"/>
+
+  <!-- 后脑睡翘的头发 -->
+  <path d="M104 42 Q120 34 124 22 Q126 34 118 44 Q126 40 130 36 Q128 48 112 54 Z" fill="#20242c"/>
+
+  <!-- 右偏三七分黑发 -->
+  <path d="M51 58 Q48 38 62 29 Q78 21 94 29 Q108 36 107 55 Q104 49 98 44 Q92 40 84 41 Q72 42 63 39 Q58 47 54 60 Z" fill="#20242c"/>
+  <path d="M63 39 Q72 42 84 41 Q92 40 98 44 Q88 43 80 48 Q70 53 63 51 Z" fill="#2c313a"/>
+  <path d="M51 58 Q49 44 56 34 Q59 45 62 49 Z" fill="#20242c"/>
+  <!-- 鬓角 -->
+  <path d="M52 56 Q50 70 54 80 Q50 76 49 66 Z" fill="#20242c"/>
+  <path d="M107 56 Q109 70 105 80 Q109 76 110 66 Z" fill="#20242c"/>
+
+  <!-- 细长上翘的眼睛 -->
+  <path d="M60 62 Q67 57 75 61 Q68 62 61 65 Z" fill="#20242c"/>
+  <path d="M85 61 Q93 57 100 62 Q93 62 86 65 Z" fill="#20242c"/>
+  <path d="M60 62 Q67 57 75 61" fill="none" stroke="#20242c" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M85 61 Q93 57 100 62" fill="none" stroke="#20242c" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- 瞳孔（偏蓝紫） -->
+  <circle cx="68" cy="62" r="1.9" fill="#3f4c8a"/>
+  <circle cx="93" cy="62" r="1.9" fill="#3f4c8a"/>
+  <!-- 眉毛 -->
+  <path d="M59 55 Q68 51 76 55" fill="none" stroke="#20242c" stroke-width="2" stroke-linecap="round"/>
+  <path d="M84 55 Q92 51 101 55" fill="none" stroke="#20242c" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- 圆眼镜 -->
+  <circle cx="68" cy="63" r="12" fill="none" stroke="#3d4149" stroke-width="2"/>
+  <circle cx="93" cy="63" r="12" fill="none" stroke="#3d4149" stroke-width="2"/>
+  <path d="M80 62 Q81 59 81 62" fill="none" stroke="#3d4149" stroke-width="2"/>
+  <path d="M56 61 L50 58" stroke="#3d4149" stroke-width="2" stroke-linecap="round"/>
+  <path d="M105 61 L110 58" stroke="#3d4149" stroke-width="2" stroke-linecap="round"/>
+  <!-- 镜面高光 -->
+  <path d="M61 57 Q64 54 68 54" fill="none" stroke="#fff" stroke-width="1.6" opacity="0.7" stroke-linecap="round"/>
+  <path d="M86 57 Q89 54 93 54" fill="none" stroke="#fff" stroke-width="1.6" opacity="0.7" stroke-linecap="round"/>
+
+  <!-- 鼻子与微笑 -->
+  <path d="M80 68 L78 75 Q80 77 82 75" fill="none" stroke="#c9a993" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M73 83 Q80 88 87 83" fill="none" stroke="#9c6f63" stroke-width="1.6" stroke-linecap="round"/>
+
+  <!-- 胡茬（平时形象） -->
+  <g fill="#9b9089" opacity="0.42">
+    <circle cx="68" cy="88" r="0.9"/><circle cx="73" cy="91" r="0.9"/><circle cx="79" cy="92" r="0.9"/>
+    <circle cx="85" cy="91" r="0.9"/><circle cx="91" cy="88" r="0.9"/><circle cx="64" cy="84" r="0.8"/>
+    <circle cx="96" cy="84" r="0.8"/><circle cx="76" cy="95" r="0.8"/><circle cx="83" cy="95" r="0.8"/>
+  </g>
+
+  <!-- 扇子：写有「初志貫徹」，以路径描出简化扇骨 -->
+  <g transform="translate(14 108) rotate(-24)">
+    <path d="M0 22 Q14 -6 34 -2 Q30 12 14 24 Z" fill="#f6ead0" stroke="#8a6a3c" stroke-width="1.2"/>
+    <path d="M14 24 L6 1 M14 24 L16 -2 M14 24 L27 0 M14 24 L34 -2" stroke="#a98a56" stroke-width="0.8"/>
+    <path d="M8 9 Q18 4 28 6" fill="none" stroke="#b44436" stroke-width="1"/>
+    <path d="M10 14 Q18 10 24 11" fill="none" stroke="#b44436" stroke-width="1"/>
+  </g>
+
+  <!-- 王将小纹章 -->
+  <g transform="translate(129 24)">
+    <polygon points="0,-13 11,-5 8,10 -8,10 -11,-5" fill="#f6e7c8" stroke="#a9723c" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M0 -7 L0 6 M-5 -3 L5 -3 M-5 2 L5 2" stroke="#9c3227" stroke-width="1.2" stroke-linecap="round"/>
+  </g>
+</svg>

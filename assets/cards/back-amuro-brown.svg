@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 168" width="120" height="168">
+  <!-- 安室透同款（棕）：棕金格纹 + 酒杯 -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6b4a34"/>
+      <stop offset="0.5" stop-color="#8a6244"/>
+      <stop offset="1" stop-color="#4a3325"/>
+    </linearGradient>
+    <linearGradient id="ln" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d7b37c"/>
+      <stop offset="1" stop-color="#f3dcae"/>
+    </linearGradient>
+    <pattern id="micro" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="0.6" fill="#c19a63" opacity="0.28"/>
+    </pattern>
+    <g id="corner">
+      <path d="M0,0 L14,0 L14,2 L2,2 L2,14 L0,14 Z" fill="url(#ln)" opacity="0.82"/>
+      <circle cx="5" cy="5" r="1.3" fill="#ffe9b8" opacity="0.9"/>
+    </g>
+    
+  </defs>
+
+  <rect x="1" y="1" width="118" height="166" rx="8" fill="url(#bg)"/>
+  <rect x="1" y="1" width="118" height="166" rx="8" fill="url(#micro)"/>
+  <rect x="5" y="5" width="110" height="158" rx="5" fill="none" stroke="url(#ln)" stroke-width="1.6"/>
+  <rect x="9" y="9" width="102" height="150" rx="3" fill="none" stroke="#d9b986" stroke-width="0.7" opacity="0.72"/>
+
+  <use href="#corner" x="12" y="12"/>
+  <use href="#corner" x="108" y="12" transform="translate(120,0) scale(-1,1)"/>
+  <use href="#corner" x="12" y="156" transform="translate(0,168) scale(1,-1)"/>
+  <use href="#corner" x="108" y="156" transform="translate(120,168) scale(-1,-1)"/>
+
+  <g transform="translate(60,84)">
+    
+    <g stroke="#d7b37c" stroke-width="0.7" opacity="0.55">
+      <path d="M-34,-34 L34,34 M-34,34 L34,-34 M0,-38 L0,38 M-38,0 L38,0"/>
+    </g>
+    <circle r="30" fill="#4a3325" stroke="url(#ln)" stroke-width="1.2" opacity="0.95"/>
+    <circle r="25" fill="none" stroke="#f3dcae" stroke-width="0.6" opacity="0.75"/>
+    <path d="M-13,-13 L13,-13 L2,2 L2,14 L-2,14 L-2,2 Z" fill="none" stroke="#f3dcae" stroke-width="1.6"/>
+    <path d="M-13,-13 L13,-13" stroke="#ffe9b8" stroke-width="2"/>
+    <circle cx="0" cy="19" r="2.4" fill="#ffe9b8"/>
+    <text x="0" y="-20" font-size="8" text-anchor="middle" font-family="serif" fill="#f3dcae" letter-spacing="1">BOURBON</text>
+  </g>
+</svg>

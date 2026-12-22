@@ -1,0 +1,36 @@
+# Dependencies & build output
+node_modules/
+dist/
+installers/
+release/
+*.blockmap
+*.part
+*.tmp
+*.log
+
+# Local scratch / verification artifacts (never ship these)
+.cache/
+searched-images/
+*.miora
+*.png
+*.webp
+!build/icon.png
+!assets/**/*.png
+!assets/**/*.webp
+
+# Browser verification profiles and screenshots
+test/_*/
+test/_*.mjs
+test/*.png
+test/*.html
+
+# Editor / OS / agent state
+.workbuddy/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Old package manager leftover
+yarn.lock

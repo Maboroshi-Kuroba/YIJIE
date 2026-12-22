@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 168" width="120" height="168">
+  <!-- 夜光荧光：暗夜底 + 霓虹青紫电弧 + 发光三角 -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0c0c1e"/>
+      <stop offset="1" stop-color="#16102e"/>
+    </linearGradient>
+    <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00f0d0"/>
+      <stop offset=".55" stop-color="#5b7cff"/>
+      <stop offset="1" stop-color="#c44bff"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="1.6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="1" y="1" width="118" height="166" rx="8" fill="url(#bg)"/>
+  <rect x="3" y="3" width="114" height="162" rx="6" fill="none" stroke="url(#neon)" stroke-width="1.4" filter="url(#glow)"/>
+  <!-- 电弧折线 -->
+  <g fill="none" stroke="url(#neon)" stroke-width="1.1" filter="url(#glow)" opacity=".9">
+    <path d="M10 40 L28 40 L38 26 L52 26"/>
+    <path d="M110 128 L92 128 L82 142 L68 142"/>
+    <path d="M14 132 L30 132 L40 146"/>
+    <path d="M106 36 L90 36 L80 22"/>
+  </g>
+  <!-- 中央发光三角 -->
+  <g filter="url(#glow)">
+    <path d="M60 50 L86 108 L34 108 Z" fill="none" stroke="url(#neon)" stroke-width="2"/>
+    <path d="M60 68 L74 100 L46 100 Z" fill="none" stroke="url(#neon)" stroke-width=".9" opacity=".8"/>
+    <circle cx="60" cy="84" r="3" fill="#00f0d0"/>
+  </g>
+  <!-- 霓虹刻度点 -->
+  <g fill="#c44bff" opacity=".85">
+    <circle cx="18" cy="84" r="1.4"/><circle cx="102" cy="84" r="1.4"/>
+    <circle cx="60" cy="22" r="1.4"/><circle cx="60" cy="146" r="1.4"/>
+  </g>
+</svg>

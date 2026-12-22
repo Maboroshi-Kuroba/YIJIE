@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 168" width="120" height="168">
+  <!-- 鎏金黑：黑丝绒底 + 金色缠枝纹边框 + 中央金徽 -->
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5d772"/>
+      <stop offset=".5" stop-color="#c8901a"/>
+      <stop offset="1" stop-color="#8a5a0e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".42" r=".75">
+      <stop offset="0" stop-color="#2a2416"/>
+      <stop offset="1" stop-color="#12100b"/>
+    </radialGradient>
+  </defs>
+  <rect x="1" y="1" width="118" height="166" rx="8" fill="url(#glow)"/>
+  <rect x="3" y="3" width="114" height="162" rx="6" fill="none" stroke="url(#gold)" stroke-width="1.6"/>
+  <rect x="7" y="7" width="106" height="154" rx="4" fill="none" stroke="url(#gold)" stroke-width=".6" opacity=".7"/>
+  <!-- 缠枝四角 -->
+  <g fill="none" stroke="url(#gold)" stroke-width="1.2" opacity=".9">
+    <path d="M14 14 Q26 14 26 26 Q26 34 18 34 Q12 34 12 28 Q12 24 16 24"/>
+    <path d="M106 14 Q94 14 94 26 Q94 34 102 34 Q108 34 108 28 Q108 24 104 24"/>
+    <path d="M14 154 Q26 154 26 142 Q26 134 18 134 Q12 134 12 140 Q12 144 16 144"/>
+    <path d="M106 154 Q94 154 94 142 Q94 134 102 134 Q108 134 108 140 Q108 144 104 144"/>
+  </g>
+  <!-- 中央徽记：菱形 + 四芒星 -->
+  <g fill="url(#gold)">
+    <path d="M60 52 L74 84 L60 116 L46 84 Z" fill="none" stroke="url(#gold)" stroke-width="1.4"/>
+    <path d="M60 62 L69 84 L60 106 L51 84 Z" fill="none" stroke="url(#gold)" stroke-width=".7" opacity=".8"/>
+    <path d="M60 72 L62.5 81.5 L72 84 L62.5 86.5 L60 96 L57.5 86.5 L48 84 L57.5 81.5 Z"/>
+  </g>
+  <circle cx="60" cy="84" r="2" fill="#f5d772"/>
+  <!-- 上下饰线 -->
+  <g stroke="url(#gold)" stroke-width="1" opacity=".85">
+    <path d="M46 30 H74 M60 26 V34"/>
+    <path d="M46 138 H74 M60 134 V142"/>
+  </g>
+</svg>
