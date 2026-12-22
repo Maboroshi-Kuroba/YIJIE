@@ -49,15 +49,18 @@
   <ellipse cx="256" cy="364" rx="88" ry="15" fill="url(#ivoryTop)"/>
   <path d="M206 214 C206 214 184 306 180 360 C180 378 332 378 332 360 C328 306 306 214 306 214 Z" fill="url(#ivory)"/>
   <path d="M206 214 C206 214 184 306 180 360 C180 368 210 372 228 374 C236 320 244 260 250 214 Z" fill="#ffffff" opacity="0.25"/>
-  <path d="M192 288 C192 276 320 276 320 288 L320 300 C320 312 192 312 192 300 Z" fill="url(#gold)"/>
-  <ellipse cx="256" cy="288" rx="64" ry="11" fill="#f9e4ad"/>
+  <path d="M194 282 C194 294 318 294 318 282 L318 300 C318 312 194 312 194 300 Z" fill="url(#gold)"/>
+  <path d="M194 282 C194 294 318 294 318 282" fill="none" stroke="#fff2c4" stroke-width="3" opacity="0.9"/>
+  <path d="M196 300 C196 312 316 312 316 300" fill="none" stroke="#7c5820" stroke-width="2" opacity="0.55"/>
   <path d="M198 206 C198 194 314 194 314 206 L314 220 C314 232 198 232 198 220 Z" fill="url(#ivory)"/>
   <ellipse cx="256" cy="206" rx="58" ry="11" fill="url(#ivoryTop)"/>
   <path d="M212 202 C206 178 196 156 196 154 L316 154 C316 156 306 178 300 202 Z" fill="url(#ivory)"/>
   <ellipse cx="256" cy="154" rx="60" ry="12" fill="url(#ivoryTop)"/>
-  <path d="M246 94 L266 94 L266 154 L246 154 Z" fill="url(#side)"/>
-  <path d="M242 90 L262 90 L262 150 L242 150 Z" fill="url(#ivory)"/>
-  <path d="M226 108 L278 108 L278 128 L226 128 Z" fill="url(#side)"/>
-  <path d="M222 104 L274 104 L274 124 L222 124 Z" fill="url(#ivory)"/>
-  <ellipse cx="256" cy="90" rx="10" ry="5" fill="#fffdf6"/>
+  <rect x="247" y="90" width="18" height="64" rx="3" fill="url(#ivory)"/>
+  <rect x="225" y="106" width="62" height="18" rx="3" fill="url(#ivory)"/>
+  <rect x="247" y="90" width="6" height="64" rx="3" fill="#ffffff" opacity="0.45"/>
+  <rect x="225" y="106" width="62" height="5" rx="2" fill="#ffffff" opacity="0.4"/>
+  <rect x="259" y="90" width="6" height="64" rx="3" fill="#8d7350" opacity="0.35"/>
+  <rect x="225" y="119" width="62" height="5" rx="2" fill="#8d7350" opacity="0.3"/>
+  <ellipse cx="256" cy="90" rx="9" ry="3" fill="#fffdf6"/>
 </svg>
