@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CHAR_LOOKS, syncPersona3d } from '../src/character-3d';
+import { CHAR_LOOKS, SEAT_YAW, syncPersona3d } from '../src/character-3d';
 
 const root = path.resolve(import.meta.dirname, '..');
 assert.equal(typeof syncPersona3d, 'function', '角色资料卡必须走实时 3D 渲染');
@@ -35,8 +35,14 @@ const combos = ids.map(id => {
 assert.equal(new Set(combos).size, 19, '19 个角色的配色/发型组合不能重复');
 
 assert.equal(CHAR_LOOKS.tavern.mechHalf, true, '双面人保留半机械义体');
-assert.equal(CHAR_LOOKS.tavern.hat, 'police', '双面人戴执法帽');
+assert.equal(CHAR_LOOKS.tavern.hat, undefined, '双面人是赌场老板，不戴执法帽');
+assert.ok(!Object.values(CHAR_LOOKS).some(l => l.hat === 'police'), '角色不应使用执法帽');
 assert.equal(CHAR_LOOKS.uno.rainbow, true, '彩彩保留彩虹挑染');
 assert.equal(CHAR_LOOKS.doudizhu.prop, 'cards', '王发财持牌');
+assert.ok(Math.abs(SEAT_YAW[1]) > 0.8 && Math.abs(SEAT_YAW[3]) > 0.8, '西家东家应侧身朝向桌心');
+assert.equal(SEAT_YAW[1], -SEAT_YAW[3], '西东两家对称朝向桌心');
+assert.equal(SEAT_YAW[2], 0, '对家正对桌心');
+const tavernSvg = fs.readFileSync(path.join(root, 'assets/ai/tavern.svg'), 'utf8');
+assert.equal(tavernSvg.includes('#1d2b3a'), false, '双面人头像不含执法帽');
 
 console.log('character-3d: ALL OK');
