@@ -63,6 +63,7 @@ const info = await js(`(async () => ({
   bodyBg: getComputedStyle(document.body).backgroundColor,
   fontLoaded: document.fonts ? await document.fonts.ready.then(() => document.fonts.check('16px DottedSongti')) : null,
   tavernCard: !!document.querySelector('.home-card[data-game="tavern"]'),
+  brandIcon: (() => { const i = document.querySelector('.brand-mark img'); return !!i && i.complete && i.naturalWidth > 0; })(),
 }))()`);
 console.log('INFO', JSON.stringify(info));
 
@@ -99,7 +100,7 @@ console.log('ERRORS', JSON.stringify(errors));
 ws.close();
 spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F']);
 const ok = info.title.startsWith('YIJIE') && info.versionText === `v${PKG_VERSION}` && info.desktopVersion === PKG_VERSION
-  && info.cards >= 19 && info.homeVisible && info.tavernCard
+  && info.cards >= 19 && info.homeVisible && info.tavernCard && info.brandIcon
   && game.tvTable && game.cards === 5 && game.seats === 3 && game.figure3d >= 3 && game.persona3d >= 1 && game.img3d === 0 && game.bgImgOk
   && errors.length === 0;
 console.log(ok ? 'PACK VERIFY: PASS' : 'PACK VERIFY: FAIL');

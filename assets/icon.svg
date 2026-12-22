@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#2fa77d"/>
+      <stop offset="0.45" stop-color="#146b52"/>
+      <stop offset="1" stop-color="#09392e"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.16" r="0.72">
+      <stop offset="0" stop-color="#8ce8c0" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#8ce8c0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f9e7b3"/>
+      <stop offset="0.35" stop-color="#d9b35f"/>
+      <stop offset="0.7" stop-color="#9f7731"/>
+      <stop offset="1" stop-color="#efd48f"/>
+    </linearGradient>
+    <linearGradient id="ivory" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fffaf0"/>
+      <stop offset="0.3" stop-color="#f6ead2"/>
+      <stop offset="0.62" stop-color="#dfc9a4"/>
+      <stop offset="0.85" stop-color="#b89e76"/>
+      <stop offset="1" stop-color="#d8c19b"/>
+    </linearGradient>
+    <linearGradient id="ivoryTop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffdf6"/>
+      <stop offset="1" stop-color="#dcc59d"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d6bd92"/>
+      <stop offset="0.5" stop-color="#b89d71"/>
+      <stop offset="1" stop-color="#8d7350"/>
+    </linearGradient>
+    <radialGradient id="floorShadow">
+      <stop offset="0" stop-color="#041c16" stop-opacity="0.55"/>
+      <stop offset="0.6" stop-color="#041c16" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#041c16" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#glow)"/>
+  <rect x="26" y="26" width="460" height="460" rx="92" fill="none" stroke="#e8cf91" stroke-opacity="0.85" stroke-width="6"/>
+  <ellipse cx="256" cy="128" rx="210" ry="120" fill="#ffffff" opacity="0.06"/>
+  <ellipse cx="266" cy="414" rx="126" ry="30" fill="url(#floorShadow)"/>
+  <path d="M150 388 C150 368 362 368 362 388 L362 404 C362 424 150 424 150 404 Z" fill="url(#ivory)"/>
+  <ellipse cx="256" cy="388" rx="106" ry="21" fill="url(#ivoryTop)"/>
+  <ellipse cx="256" cy="388" rx="80" ry="14" fill="none" stroke="url(#gold)" stroke-width="4" opacity="0.8"/>
+  <path d="M168 364 C168 349 344 349 344 364 L344 378 C344 393 168 393 168 378 Z" fill="url(#side)"/>
+  <ellipse cx="256" cy="364" rx="88" ry="15" fill="url(#ivoryTop)"/>
+  <path d="M206 214 C206 214 184 306 180 360 C180 378 332 378 332 360 C328 306 306 214 306 214 Z" fill="url(#ivory)"/>
+  <path d="M206 214 C206 214 184 306 180 360 C180 368 210 372 228 374 C236 320 244 260 250 214 Z" fill="#ffffff" opacity="0.25"/>
+  <path d="M192 288 C192 276 320 276 320 288 L320 300 C320 312 192 312 192 300 Z" fill="url(#gold)"/>
+  <ellipse cx="256" cy="288" rx="64" ry="11" fill="#f9e4ad"/>
+  <path d="M198 206 C198 194 314 194 314 206 L314 220 C314 232 198 232 198 220 Z" fill="url(#ivory)"/>
+  <ellipse cx="256" cy="206" rx="58" ry="11" fill="url(#ivoryTop)"/>
+  <path d="M212 202 C206 178 196 156 196 154 L316 154 C316 156 306 178 300 202 Z" fill="url(#ivory)"/>
+  <ellipse cx="256" cy="154" rx="60" ry="12" fill="url(#ivoryTop)"/>
+  <path d="M246 94 L266 94 L266 154 L246 154 Z" fill="url(#side)"/>
+  <path d="M242 90 L262 90 L262 150 L242 150 Z" fill="url(#ivory)"/>
+  <path d="M226 108 L278 108 L278 128 L226 128 Z" fill="url(#side)"/>
+  <path d="M222 104 L274 104 L274 124 L222 124 Z" fill="url(#ivory)"/>
+  <ellipse cx="256" cy="90" rx="10" ry="5" fill="#fffdf6"/>
+</svg>
