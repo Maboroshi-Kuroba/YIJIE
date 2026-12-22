@@ -89,4 +89,4 @@ Issues and PRs are welcome. Please run `npm run typecheck && npm test` before su
 
 ## License
 
-[MIT](LICENSE) © 2026 Marco (コードマスター)
+[MIT](LICENSE) © 2026 コードマスター

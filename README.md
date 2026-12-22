@@ -89,4 +89,4 @@ assets/             棋子 SVG、牌背、字体等资源
 
 ## 许可证
 
-[MIT](LICENSE) © 2026 Marco (コードマスター)
+[MIT](LICENSE) © 2026 コードマスター

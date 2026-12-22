@@ -1,10 +1,10 @@
 {
   "name": "yijie",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "YIJIE 弈界 — 19 board & card games with AI opponents, voice lines, live 3D characters and cross-platform auto-update.",
   "license": "MIT",
   "author": {
-    "name": "Marco (コードマスター)",
+    "name": "コードマスター",
     "email": "3844161871@qq.com"
   },
   "repository": {
@@ -37,7 +37,7 @@
   "build": {
     "appId": "cn.marco.chess",
     "productName": "YIJIE 弈界",
-    "copyright": "Copyright © 2026 Marco",
+    "copyright": "Copyright © 2026 コードマスター",
     "asar": true,
     "directories": {
       "output": "installers",

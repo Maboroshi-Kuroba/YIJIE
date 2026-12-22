@@ -89,4 +89,4 @@ Issue と Pull Request を歓迎します。提出前に `npm run typecheck && n
 
 ## ライセンス
 
-[MIT](LICENSE) © 2026 Marco (コードマスター)
+[MIT](LICENSE) © 2026 コードマスター
