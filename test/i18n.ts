@@ -30,6 +30,23 @@ for (const g of games) {
   }
 }
 
+// 可见署名统一用「コードマスター / Code Master」，不出现旧名
+for (const loc of LOCALES) {
+  setLocale(loc);
+  assert.ok(!/marco/i.test(t('app.kicker')), `${loc}: 主页标语仍含旧署名`);
+}
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+assert.equal(pkg.author.name, 'コードマスター');
+assert.ok(pkg.build.copyright.includes('コードマスター') && !/marco/i.test(pkg.build.copyright));
+const license = fs.readFileSync(path.join(root, 'LICENSE'), 'utf8');
+assert.ok(license.includes('コードマスター') && !/marco/i.test(license));
+for (const f of ['README.md', 'README.en.md', 'README.ja.md']) {
+  const text = fs.readFileSync(path.join(root, f), 'utf8');
+  assert.ok(text.includes('© 2026 コードマスター'), `${f}: 版权署名未统一`);
+  const creditLine = text.split('\n').find(l => l.includes('© 2026'))!;
+  assert.ok(!/marco/i.test(creditLine), `${f}: 版权署名仍含旧名`);
+}
+
 setLocale('zh');
 assert.equal(t('top.home'), '主页');
 assert.equal(trDynamic('出牌'), '出牌');

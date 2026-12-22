@@ -429,7 +429,8 @@ function animateSlot(slot: Slot, t: number): void {
 
 function tick(now: number): void {
   raf = requestAnimationFrame(tick);
-  if (document.hidden || now - lastFrame < 32) return;
+  // 窗口不可见时浏览器自身会节流 rAF，这里只按帧间隔节流，避免后台窗口恢复后空白
+  if (now - lastFrame < 32) return;
   lastFrame = now;
   const t = now / 1000;
   slots.forEach(slot => animateSlot(slot, t));
@@ -462,6 +463,7 @@ export function syncPersona3d(host: HTMLElement, charId: string): void {
   personaSlot.camera.aspect = w / h;
   personaSlot.camera.updateProjectionMatrix();
   personaSlot.renderer.setSize(w, h, false);
+  animateSlot(personaSlot, performance.now() / 1000);
   if (!raf && !disposed) raf = requestAnimationFrame(tick);
 }
 
@@ -562,6 +564,9 @@ export function sync3dFigures(cardTable: HTMLElement): void {
       slots.delete(seat);
     }
   }
+  // 创建/重排后立即绘制首帧，避免 rAF 被节流时角色空白
+  const now = performance.now() / 1000;
+  slots.forEach(slot => animateSlot(slot, now));
   if (!raf && !disposed) raf = requestAnimationFrame(tick);
 }
 
