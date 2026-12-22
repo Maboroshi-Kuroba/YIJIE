@@ -1,17 +1,17 @@
 {
-  "version": "1.2.2",
+  "version": "1.2.3",
   "pubDate": "2026-12-22",
-  "notes": "全部可见署名统一为 コードマスター（Code Master）；修复后台/隐藏窗口恢复后 3D 角色首帧空白。",
+  "notes": "用 Ardot 重绘 3D 立体棋子图标：单一主体、去掉旧图标的错位副本，修正十字歪斜与金色腰环穿模；主页品牌标识同步换新。",
   "files": {
     "setup": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.2/YIJIE-1.2.2-Setup.exe",
-      "size": 134811985,
-      "sha256": "2977ebc6a674433e318b2cd3b690505184ba685aa95dc0324b9ee998a8732273"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.3/YIJIE-1.2.3-Setup.exe",
+      "size": 135053006,
+      "sha256": "75e52e7fc94f677e4b71fbe9fe272c7052338a8e5a4b7a035a591466808e923b"
     },
     "portable": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.2/YIJIE-1.2.2-Portable.exe",
-      "size": 121547980,
-      "sha256": "5c3815507fd473471f419e3edfad0822a13babb044cd8293f0069782a23f3eef"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.3/YIJIE-1.2.3-Portable.exe",
+      "size": 121720832,
+      "sha256": "39f8e567a876ef0ba8f4ede2c7656ca8063c3f05c94c8f3d09e919708efb0a61"
     }
   }
 }
