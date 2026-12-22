@@ -1,6 +1,6 @@
 # YIJIE 弈界 · 盤上遊戯集
 
-[简体中文](README.md) · [English](README.en.md) · [GitHub Releases](https://github.com/Marco2015-coder/YIJIE/releases)
+[简体中文](README.md) · [English](README.en.md) · [GitHub Releases](https://github.com/Maboroshi-Kuroba/YIJIE/releases)
 
 > 十九の盤遊、一卓で堪能。AI 対戦とリアルタイム 3D キャラを備えたオープンソースのデスクトップゲーム集。
 
@@ -52,7 +52,7 @@ npm run pack         # installers/ に NSIS インストーラとポータブル
 
 ## 自動更新とリリースページ
 
-既定の更新元は `main` ブランチの [`latest.json`](latest.json)、インストーラは [GitHub Releases](https://github.com/Marco2015-coder/YIJIE/releases) に配置します。
+既定の更新元は `main` ブランチの [`latest.json`](latest.json)、インストーラは [GitHub Releases](https://github.com/Maboroshi-Kuroba/YIJIE/releases) に配置します。
 
 新バージョンの手順：
 
@@ -60,7 +60,7 @@ npm run pack         # installers/ に NSIS インストーラとポータブル
 2. `YIJIE-<version>-Setup.exe` と `YIJIE-<version>-Portable.exe` を `v<version>` タグの Release に添付。
 3. マニフェストを生成して push：
    ```bash
-   node tools/publish-update.mjs --release-url https://github.com/Marco2015-coder/YIJIE/releases/download/v<version> --out . --notes "更新内容"
+   node tools/publish-update.mjs --release-url https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v<version> --out . --notes "更新内容"
    git add latest.json && git commit -m "chore: release v<version>" && git push
    ```
 4. 開発時はアプリ内「設定 → 自動更新 → 更新元」にローカルフォルダや任意の `https://…/latest.json` を指定できます（環境変数 `YIJIE_UPDATE_FEED` で強制上書き）。

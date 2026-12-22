@@ -9,11 +9,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Marco2015-coder/YIJIE.git"
+    "url": "https://github.com/Maboroshi-Kuroba/YIJIE.git"
   },
-  "homepage": "https://github.com/Marco2015-coder/YIJIE#readme",
+  "homepage": "https://github.com/Maboroshi-Kuroba/YIJIE#readme",
   "bugs": {
-    "url": "https://github.com/Marco2015-coder/YIJIE/issues"
+    "url": "https://github.com/Maboroshi-Kuroba/YIJIE/issues"
   },
   "type": "commonjs",
   "main": "dist/main.js",

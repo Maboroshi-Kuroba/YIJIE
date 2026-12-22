@@ -50,7 +50,7 @@ import {
 
   assert.equal(resolveFeed(''), null);
   assert.equal(resolveFeed('   '), null);
-  assert.equal(DEFAULT_FEED, 'https://raw.githubusercontent.com/Marco2015-coder/YIJIE/main/latest.json');
+  assert.equal(DEFAULT_FEED, 'https://raw.githubusercontent.com/Maboroshi-Kuroba/YIJIE/main/latest.json');
 }
 
 // 3. 清单解析

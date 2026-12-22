@@ -5,7 +5,7 @@
  *   node tools/publish-update.mjs [--dir <安装包目录>] [--out <输出目录>] [--notes <说明>] [--release-url <GitHub Release 下载前缀>]
  *
  * 默认在 installers/ 下找 YIJIE-<version>-Setup.exe / -Portable.exe，输出到 installers/latest.json。
- * 开源发布时传 --release-url https://github.com/Marco2015-coder/YIJIE/releases/download/v<version> --out . ，
+ * 开源发布时传 --release-url https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v<version> --out . ，
  * 生成的根 latest.json 会锁定 GitHub Releases 资产地址，随源码推到 main 供自动更新读取。
  */
 import fs from 'node:fs';

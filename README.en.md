@@ -1,6 +1,6 @@
 # YIJIE · Board & Card Parlor
 
-[简体中文](README.md) · [日本語](README.ja.md) · [GitHub Releases](https://github.com/Marco2015-coder/YIJIE/releases)
+[简体中文](README.md) · [日本語](README.ja.md) · [GitHub Releases](https://github.com/Maboroshi-Kuroba/YIJIE/releases)
 
 > Nineteen games, one table. An open-source, offline-ready desktop collection with AI opponents and live 3D characters.
 
@@ -52,7 +52,7 @@ Output:
 
 ## Auto-update & releases
 
-The default feed is [`latest.json`](latest.json) on the `main` branch, with installers hosted on [GitHub Releases](https://github.com/Marco2015-coder/YIJIE/releases).
+The default feed is [`latest.json`](latest.json) on the `main` branch, with installers hosted on [GitHub Releases](https://github.com/Maboroshi-Kuroba/YIJIE/releases).
 
 To cut a release:
 
@@ -60,7 +60,7 @@ To cut a release:
 2. Attach `YIJIE-<version>-Setup.exe` and `YIJIE-<version>-Portable.exe` to a GitHub Release with tag `v<version>`.
 3. Generate and push the manifest:
    ```bash
-   node tools/publish-update.mjs --release-url https://github.com/Marco2015-coder/YIJIE/releases/download/v<version> --out . --notes "Release notes"
+   node tools/publish-update.mjs --release-url https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v<version> --out . --notes "Release notes"
    git add latest.json && git commit -m "chore: release v<version>" && git push
    ```
 4. For local testing, point the in-app update feed at a local folder or custom `https://…/latest.json`; `YIJIE_UPDATE_FEED` overrides the feed via environment variable.

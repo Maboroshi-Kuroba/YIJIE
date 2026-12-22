@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import type { UpdateFile, UpdateManifest, UpdateMode } from './update-types';
 
 /** 默认更新源锁定 GitHub 仓库主干上的 latest.json（发布页资产由 GitHub Releases 托管）。 */
-export const DEFAULT_FEED = 'https://raw.githubusercontent.com/Marco2015-coder/YIJIE/main/latest.json';
+export const DEFAULT_FEED = 'https://raw.githubusercontent.com/Maboroshi-Kuroba/YIJIE/main/latest.json';
 
 /** 比较两个版本号（支持 1.2 / v1.2.3 / 1.2.3-beta 形式，只看数字段）。 */
 export function compareVersions(a: string, b: string): number {

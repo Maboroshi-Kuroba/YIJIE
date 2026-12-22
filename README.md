@@ -1,6 +1,6 @@
 # YIJIE 弈界
 
-[English](README.en.md) · [日本語](README.ja.md) · [GitHub Releases](https://github.com/Marco2015-coder/YIJIE/releases)
+[English](README.en.md) · [日本語](README.ja.md) · [GitHub Releases](https://github.com/Maboroshi-Kuroba/YIJIE/releases)
 
 > 十九款棋牌，一局尽兴。开源、离线可玩、带 AI 对手与实时 3D 角色的桌面游戏合集。
 
@@ -52,7 +52,7 @@ npm run pack         # 生成 NSIS 安装版 + 便携版到 installers/
 
 ## 自动更新与发布页
 
-默认更新源锁定在本仓库主干的 [`latest.json`](latest.json)，安装包托管在 [GitHub Releases](https://github.com/Marco2015-coder/YIJIE/releases)。
+默认更新源锁定在本仓库主干的 [`latest.json`](latest.json)，安装包托管在 [GitHub Releases](https://github.com/Maboroshi-Kuroba/YIJIE/releases)。
 
 发布新版本流程：
 
@@ -60,7 +60,7 @@ npm run pack         # 生成 NSIS 安装版 + 便携版到 installers/
 2. 把 `YIJIE-<version>-Setup.exe` 与 `YIJIE-<version>-Portable.exe` 上传到对应 tag 的 GitHub Release。
 3. 生成清单并推送：
    ```bash
-   node tools/publish-update.mjs --release-url https://github.com/Marco2015-coder/YIJIE/releases/download/v<version> --out . --notes "更新说明"
+   node tools/publish-update.mjs --release-url https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v<version> --out . --notes "更新说明"
    git add latest.json && git commit -m "chore: release v<version>" && git push
    ```
 4. 也可在应用内「设置 → 自动更新 → 更新源」临时填写本地目录或自定义 `https://…/latest.json` 用于调试（环境变量 `YIJIE_UPDATE_FEED` 可强制覆盖）。
