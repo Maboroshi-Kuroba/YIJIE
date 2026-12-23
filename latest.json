@@ -1,17 +1,17 @@
 {
-  "version": "1.2.3",
-  "pubDate": "2026-12-22",
-  "notes": "用 Ardot 重绘 3D 立体棋子图标：单一主体、去掉旧图标的错位副本，修正十字歪斜与金色腰环穿模；主页品牌标识同步换新。",
+  "version": "1.2.4",
+  "pubDate": "2026-12-23",
+  "notes": "自动更新源锁死为 GitHub 官方仓库：移除界面可编辑更新路径，忽略环境变量与旧版自定义源，清单和安装包只允许 GitHub 官方域；最终用户无需安装 Node.js。",
   "files": {
     "setup": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.3/YIJIE-1.2.3-Setup.exe",
-      "size": 135053006,
-      "sha256": "75e52e7fc94f677e4b71fbe9fe272c7052338a8e5a4b7a035a591466808e923b"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.4/YIJIE-1.2.4-Setup.exe",
+      "size": 135050659,
+      "sha256": "ce82179e061b5b6ee5b0e0fba0983cc1cf24667d1020dc87be1ebabc33ac2e93"
     },
     "portable": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.3/YIJIE-1.2.3-Portable.exe",
-      "size": 121720832,
-      "sha256": "39f8e567a876ef0ba8f4ede2c7656ca8063c3f05c94c8f3d09e919708efb0a61"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.4/YIJIE-1.2.4-Portable.exe",
+      "size": 121738069,
+      "sha256": "541800c594f02609926c8e65596f17d0fb55a1499cc89a52ccabd2144b65fc3b"
     }
   }
 }
