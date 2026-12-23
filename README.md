@@ -24,11 +24,11 @@ YIJIE 弈界（前身为「棋类游戏合集」）是一款基于 Electron + Ty
 - **深度玩法**：掼蛋进贡/还贡、升级与级牌百搭、理牌开关、花色玩法；双面酒馆花色主题、开牌赌命与固定座位的「双面人」彩蛋；斗地主叫分、UNO 洗牌等。
 - **三语界面**：顶栏一键切换 中文 / EN / 日本語，19 款游戏名称、简介、规则速查与常用状态同步翻译，偏好持久保存。
 - **自定义主题**：花色样式、牌面、牌背、桌面配色自由组合并自动保存。
-- **自动更新**：安装版 / 便携版默认从 GitHub 发布页检查更新，下载后校验 SHA-256 再安装。
+- **自动更新**：安装版 / 便携版从 GitHub 官方仓库检查更新，下载后校验 SHA-256 再安装；更新源锁死，用户无需安装 Node.js。
 
 ## 快速开始
 
-需要 Node.js 18+ 与 npm。
+*仅从源码构建 / 开发时需要* Node.js 18+ 与 npm；直接安装发布版无需 Node.js。
 
 ```bash
 npm install
@@ -52,7 +52,7 @@ npm run pack         # 生成 NSIS 安装版 + 便携版到 installers/
 
 ## 自动更新与发布页
 
-默认更新源锁定在本仓库主干的 [`latest.json`](latest.json)，安装包托管在 [GitHub Releases](https://github.com/Maboroshi-Kuroba/YIJIE/releases)。
+更新源锁死在本仓库主干的 [`latest.json`](latest.json)，安装包托管在 [GitHub Releases](https://github.com/Maboroshi-Kuroba/YIJIE/releases)。清单与安装包地址只允许 GitHub 官方域，界面与环境变量均不能修改更新路径；最终用户无需安装 Node.js，桌面版内置更新器自动完成检查、下载、SHA-256 校验与安装。
 
 发布新版本流程：
 
@@ -63,9 +63,9 @@ npm run pack         # 生成 NSIS 安装版 + 便携版到 installers/
    node tools/publish-update.mjs --release-url https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v<version> --out . --notes "更新说明"
    git add latest.json && git commit -m "chore: release v<version>" && git push
    ```
-4. 也可在应用内「设置 → 自动更新 → 更新源」临时填写本地目录或自定义 `https://…/latest.json` 用于调试（环境变量 `YIJIE_UPDATE_FEED` 可强制覆盖）。
+4. `latest.json` 放在仓库主干（不放在 Release 资产里），因此不需要给每个 Release 再上传清单。
 
-> 为保持从旧版「棋类游戏合集」原地升级，应用 ID 仍为 `cn.marco.chess`；旧版保存的本地更新源会在启动时自动迁移到 GitHub。
+> 更新路径不可由用户或环境变量修改。为保持从旧版「棋类游戏合集」原地升级，应用 ID 仍为 `cn.marco.chess`；旧版遗留的自定义更新源会被自动忽略。
 
 ## 目录结构
 

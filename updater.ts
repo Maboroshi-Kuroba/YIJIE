@@ -4,26 +4,24 @@
  * 流程：读取更新源里的 latest.json → 比较版本 → 下载对应安装包（安装版下 Setup，便携版下 Portable）
  * → 校验大小与 SHA-256 → 用户确认后静默安装 / 替换并自动重启。
  *
- * 默认更新源锁定 GitHub（raw.githubusercontent.com/.../YIJIE/main/latest.json），
- * 安装包托管在 GitHub Releases 发布页；也支持本地目录 / file:// / 自定义 http(s) 用于开发调试。
- * 优先级：环境变量 YIJIE_UPDATE_FEED（兼容 CHESS_UPDATE_FEED）> 界面里保存的配置 > GitHub 默认源。
+ * 更新源固定为 GitHub 仓库主干的 latest.json，安装包托管在 GitHub Releases 发布页。
+ * 路径在界面与主进程中均不可修改，忽略环境变量与旧版遗留配置；清单与下载地址限制在 GitHub 官方域。
  */
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as fsp from 'node:fs/promises';
-import * as http from 'node:http';
 import * as https from 'node:https';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import {
-  DEFAULT_FEED, compareVersions, parseManifest, pickUpdateFile, resolveAsset, resolveFeed, safeFileName,
+  DEFAULT_FEED, assertTrustedUrl, compareVersions, parseManifest, pickUpdateFile, resolveAsset, resolveFeed, safeFileName,
   type FeedLocation,
 } from './src/update-core';
 import type { UpdateConfig, UpdateFile, UpdateLatest, UpdateManifest, UpdateMode, UpdateState } from './src/update-types';
 
-const DEFAULT_CONFIG: UpdateConfig = { feed: DEFAULT_FEED, autoCheck: true, autoDownload: true };
+const DEFAULT_CONFIG: UpdateConfig = { autoCheck: true, autoDownload: true };
 const CHECK_TIMEOUT_MS = 15000;
 const AUTO_RECHECK_MS = 6 * 60 * 60 * 1000;
 const PROGRESS_EMIT_MS = 120;
@@ -39,11 +37,8 @@ let lastProgressAt = 0;
 
 /* ---------------- 基础信息 ---------------- */
 
-function envFeed(): string {
-  return (process.env.YIJIE_UPDATE_FEED || process.env.CHESS_UPDATE_FEED || '').trim();
-}
 function effectiveFeed(): string {
-  return envFeed() || config.feed || DEFAULT_FEED;
+  return DEFAULT_FEED;
 }
 function appMode(): UpdateMode {
   if (!app.isPackaged) return 'dev';
@@ -58,12 +53,8 @@ function updatesDir(): string {
 function loadConfig(): void {
   try {
     const raw = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
-    const saved = typeof raw.feed === 'string' ? raw.feed.trim() : '';
-    // 从 1.1.x 本地更新源迁移到 GitHub；用户手填的自定义源保持不变
-    const isOldLocalFeed = /^(file:\/\/)?[a-zA-Z]:[\/\\]chess[\/\\]installers/i.test(saved)
-      || /chess\/installers$/i.test(saved);
+    // 旧配置里可能残留自定义 feed，直接忽略，更新源永远以 DEFAULT_FEED 为准
     config = {
-      feed: saved && !isOldLocalFeed ? saved : DEFAULT_CONFIG.feed,
       autoCheck: raw.autoCheck !== false,
       autoDownload: raw.autoDownload !== false,
     };
@@ -85,7 +76,6 @@ function blankState(): UpdateState {
     current: app.getVersion(),
     mode,
     feed: effectiveFeed(),
-    feedEditable: !envFeed(),
     config: { ...config },
     latest: null,
     progress: null,
@@ -96,7 +86,7 @@ function blankState(): UpdateState {
 }
 
 function emit(patch: Partial<UpdateState>): void {
-  state = { ...state, ...patch, current: app.getVersion(), mode: appMode(), config: { ...config }, feed: effectiveFeed(), feedEditable: !envFeed() };
+  state = { ...state, ...patch, current: app.getVersion(), mode: appMode(), config: { ...config }, feed: effectiveFeed() };
   for (const w of BrowserWindow.getAllWindows()) {
     if (!w.isDestroyed()) {
       try { w.webContents.send('app:update-state', state); } catch { /* 窗口正在关闭 */ }
@@ -119,7 +109,8 @@ function errText(e: unknown): string {
 
 function httpGetText(url: string, timeoutMs: number, redirects = 5): Promise<string> {
   return new Promise((resolve, reject) => {
-    const mod = url.startsWith('https:') ? https : http;
+    assertTrustedUrl(url);
+    const mod = https;
     const req = mod.get(url, { headers: { 'user-agent': `YIJIE/${app.getVersion()}` } }, res => {
       const code = res.statusCode ?? 0;
       if (code >= 300 && code < 400 && res.headers.location) {
@@ -146,14 +137,7 @@ function httpGetText(url: string, timeoutMs: number, redirects = 5): Promise<str
 }
 
 async function readManifest(loc: FeedLocation): Promise<string> {
-  if (loc.kind === 'local') {
-    try {
-      return await fsp.readFile(loc.manifestUrl, 'utf8');
-    } catch (e) {
-      if ((e as any)?.code === 'ENOENT') throw new Error(`更新源里没有 latest.json（${loc.manifestUrl}）`);
-      throw new Error(errText(e));
-    }
-  }
+  if (loc.kind !== 'http') throw new Error('更新源不是 GitHub 官方地址');
   return httpGetText(loc.manifestUrl, CHECK_TIMEOUT_MS);
 }
 
@@ -227,7 +211,8 @@ function sha256File(file: string): Promise<string> {
 
 function downloadHttp(url: string, dest: string, expected: number | undefined, onProgress: (received: number, total: number) => void, redirects = 5): Promise<void> {
   return new Promise((resolve, reject) => {
-    const mod = url.startsWith('https:') ? https : http;
+    assertTrustedUrl(url);
+    const mod = https;
     const req = mod.get(url, { headers: { 'user-agent': `YIJIE/${app.getVersion()}` } }, res => {
       const code = res.statusCode ?? 0;
       if (code >= 300 && code < 400 && res.headers.location) {
@@ -259,34 +244,6 @@ function downloadHttp(url: string, dest: string, expected: number | undefined, o
     });
     req.setTimeout(30000, () => req.destroy(new Error('下载连接超时')));
     req.on('error', err => reject(new Error(errText(err))));
-  });
-}
-
-async function copyLocal(src: string, dest: string, expected: number | undefined, onProgress: (received: number, total: number) => void): Promise<void> {
-  let st: fs.Stats;
-  try { st = await fsp.stat(src); } catch (e) { throw new Error(`找不到更新文件（${src}）`); }
-  if (!st.isFile()) throw new Error(`更新文件不是普通文件（${src}）`);
-  const total = expected || st.size;
-  await new Promise<void>((resolve, reject) => {
-    const rs = fs.createReadStream(src);
-    const ws = fs.createWriteStream(dest);
-    let received = 0;
-    let settled = false;
-    const fail = (err: Error) => {
-      if (settled) return;
-      settled = true;
-      rs.destroy();
-      ws.destroy();
-      fs.rm(dest, { force: true }, () => reject(err));
-    };
-    rs.on('data', (chunk: Buffer | string) => {
-      received += typeof chunk === 'string' ? Buffer.byteLength(chunk) : chunk.length;
-      onProgress(received, total);
-    });
-    rs.on('error', err => fail(new Error(errText(err))));
-    ws.on('error', err => fail(new Error(errText(err))));
-    ws.on('finish', () => { if (!settled) { settled = true; resolve(); } });
-    rs.pipe(ws);
   });
 }
 
@@ -344,8 +301,8 @@ async function startDownload(): Promise<UpdateState> {
         },
       });
     };
-    if (asset.kind === 'local') await copyLocal(asset.url, part, file.size, onProgress);
-    else await downloadHttp(asset.url, part, file.size, onProgress);
+    if (asset.kind !== 'http') throw new Error('更新包地址不是 GitHub 官方地址');
+    await downloadHttp(asset.url, part, file.size, onProgress);
 
     const size = (await fsp.stat(part)).size;
     if (file.size && size !== file.size) throw new Error(`下载文件大小不符（应为 ${file.size} 字节，实际 ${size} 字节）`);
@@ -437,24 +394,11 @@ async function installUpdate(): Promise<UpdateState> {
 
 function applyConfig(patch: Partial<UpdateConfig>): UpdateState {
   if (downloading || state.phase === 'installing') return state;
-  let changedFeed = false;
-  if (patch && typeof patch.feed === 'string' && !envFeed()) {
-    const feed = patch.feed.trim();
-    if (feed && feed !== config.feed) {
-      config.feed = feed;
-      changedFeed = true;
-    }
-  }
+  // 更新源固定为 GitHub，任何来自界面的 feed 字段都忽略
   if (patch && typeof patch.autoCheck === 'boolean') config.autoCheck = patch.autoCheck;
   if (patch && typeof patch.autoDownload === 'boolean') config.autoDownload = patch.autoDownload;
   saveConfig();
-  if (changedFeed) {
-    checkedManifest = null;
-    pending = null;
-    emit({ phase: 'idle', latest: null, progress: null, message: '更新源已保存，点「检查更新」试试', checkedAt: null });
-  } else {
-    emit({});
-  }
+  emit({});
   return state;
 }
 

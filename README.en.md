@@ -24,11 +24,11 @@ YIJIE (formerly *棋类游戏合集*) is an Electron + TypeScript desktop collec
 - **Deep rules**: Guandan tribute, level cards, wild Heart level card, tidy toggle and suit play; Two-Faced Tavern suit themes, revolver challenges and the seat-fixed "Two-Faced" easter egg; Dou Dizhu bidding; UNO custom shuffle.
 - **Three languages**: switch 中文 / EN / 日本語 from the top bar; game names, descriptions, quick rules and common status labels translate immediately and persist across launches.
 - **Custom themes**: mix suit styles, card faces, card backs and table felt; saved automatically.
-- **Auto-update**: installer and portable builds check GitHub Releases by default and verify SHA-256 before installing.
+- **Auto-update**: installer and portable builds check the official GitHub repository, verify SHA-256, then install. The feed is locked; end users do not need Node.js.
 
 ## Getting started
 
-Requires Node.js 18+ and npm.
+Node.js 18+ and npm are needed *only to build from source or develop*. Installing a released build requires no Node.js.
 
 ```bash
 npm install
@@ -52,7 +52,7 @@ Output:
 
 ## Auto-update & releases
 
-The default feed is [`latest.json`](latest.json) on the `main` branch, with installers hosted on [GitHub Releases](https://github.com/Maboroshi-Kuroba/YIJIE/releases).
+The feed is locked to [`latest.json`](latest.json) on the `main` branch, with installers hosted on [GitHub Releases](https://github.com/Maboroshi-Kuroba/YIJIE/releases). Both the manifest and installer URLs are restricted to official GitHub domains; neither the UI nor environment variables can change the update path. End users need no Node.js — the desktop app handles checking, downloading, SHA-256 verification and installation itself.
 
 To cut a release:
 
@@ -63,9 +63,9 @@ To cut a release:
    node tools/publish-update.mjs --release-url https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v<version> --out . --notes "Release notes"
    git add latest.json && git commit -m "chore: release v<version>" && git push
    ```
-4. For local testing, point the in-app update feed at a local folder or custom `https://…/latest.json`; `YIJIE_UPDATE_FEED` overrides the feed via environment variable.
+4. `latest.json` lives on `main` rather than as a Release asset, so there is no per-release manifest to upload.
 
-> To allow in-place upgrades from the older *棋类游戏合集* builds, the app ID remains `cn.marco.chess`. Saved legacy local feeds are migrated to GitHub on startup.
+> The update path cannot be changed by users or environment variables. To allow in-place upgrades from the older *棋类游戏合集* builds, the app ID remains `cn.marco.chess`; any legacy custom feed in old config files is ignored.
 
 ## Project layout
 

@@ -24,11 +24,11 @@ YIJIE 弈界（旧称「棋类游戏合集」）は Electron + TypeScript 製の
 - **奥深いルール**：掼蛋の進貢・級札・ワイルド・理牌・スート遊び、双面酒館のスートテーマとロシアンルーレットおよび席固定の「双面人」彩蛋、闘地主の入札、UNO のシャッフルなど。
 - **三言語 UI**：上部ツールバーから 中文 / EN / 日本語 を切替。19 種の名称・简介・ルール早見表・よく使う状態表示が即時に翻訳され、設定は保存されます。
 - **カスタムテーマ**：スート・カード表面・裏面・卓の色を自由に組み合わせて自動保存。
-- **自動更新**：インストール版／ポータブル版は既定で GitHub Releases を確認し、SHA-256 検証後に更新します。
+- **自動更新**：インストール版／ポータブル版は公式 GitHub リポジトリを確認し、SHA-256 検証後に更新します。更新元は固定で、利用者が Node.js をインストールする必要はありません。
 
 ## はじめ方
 
-Node.js 18+ と npm が必要です。
+Node.js 18+ と npm は *ソースからのビルド・開発時のみ* 必要です。リリース版のインストールには不要です。
 
 ```bash
 npm install
@@ -52,7 +52,7 @@ npm run pack         # installers/ に NSIS インストーラとポータブル
 
 ## 自動更新とリリースページ
 
-既定の更新元は `main` ブランチの [`latest.json`](latest.json)、インストーラは [GitHub Releases](https://github.com/Maboroshi-Kuroba/YIJIE/releases) に配置します。
+更新元は `main` ブランチの [`latest.json`](latest.json) に固定され、インストーラは [GitHub Releases](https://github.com/Maboroshi-Kuroba/YIJIE/releases) に配置します。マニフェストとインストーラの URL は GitHub 公式ドメインのみ許可し、画面・環境変数ともに更新先を変更できません。利用者は Node.js 不要で、デスクトップ版が確認・ダウンロード・SHA-256 検証・インストールまで自動で行います。
 
 新バージョンの手順：
 
@@ -63,9 +63,9 @@ npm run pack         # installers/ に NSIS インストーラとポータブル
    node tools/publish-update.mjs --release-url https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v<version> --out . --notes "更新内容"
    git add latest.json && git commit -m "chore: release v<version>" && git push
    ```
-4. 開発時はアプリ内「設定 → 自動更新 → 更新元」にローカルフォルダや任意の `https://…/latest.json` を指定できます（環境変数 `YIJIE_UPDATE_FEED` で強制上書き）。
+4. `latest.json` は Release 資産ではなく `main` ブランチに置くため、各 Release にマニフェストを添付する必要はありません。
 
-> 旧「棋类游戏合集」からの上書き更新を維持するため AppID は `cn.marco.chess` のままです。旧ローカル更新元は起動時に GitHub へ自動移行されます。
+> 更新先は利用者・環境変数ともに変更できません。旧「棋类游戏合集」からの上書き更新を維持するため AppID は `cn.marco.chess` のままです。旧設定に残ったカスタム更新元は起動時に無視されます。
 
 ## ディレクトリ構成
 

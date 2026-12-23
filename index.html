@@ -194,12 +194,9 @@
         <button class="btn primary" id="update-install-btn" hidden data-i18n="upd.install">立即重启并安装</button>
       </div>
       <div class="update-src">
-        <label class="update-label" for="update-feed-input" data-i18n="upd.feedLabel">更新源</label>
-        <div class="update-feed-row">
-          <input id="update-feed-input" type="text" spellcheck="false" autocomplete="off" placeholder="共享文件夹 / 本地目录 / https://…/latest.json" data-i18n-placeholder="upd.feedHint">
-          <button class="btn mini" id="update-feed-save" data-i18n="upd.feedSave">保存</button>
-        </div>
-        <div class="update-hint" id="update-feed-hint" data-i18n="upd.feedHint">本地目录、file:// 或 http(s) 地址，指向含 latest.json 的更新目录</div>
+        <div class="update-label" data-i18n="upd.feedLabel">更新源</div>
+        <div class="update-feed-readonly" id="update-feed-readonly">https://raw.githubusercontent.com/Maboroshi-Kuroba/YIJIE/main/latest.json</div>
+        <div class="update-hint" id="update-feed-hint" data-i18n="upd.feedHint">固定为 GitHub 官方仓库，无法修改</div>
         <label class="update-opt"><input type="checkbox" id="update-auto-check"><span data-i18n="upd.autoCheck">启动时自动检查更新</span></label>
         <label class="update-opt"><input type="checkbox" id="update-auto-download"><span data-i18n="upd.autoDownload">发现新版本后自动下载</span></label>
       </div>

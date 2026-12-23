@@ -97,12 +97,17 @@ for (const loc of ['zh', 'en', 'ja']) {
     card: document.querySelector('.home-card[data-game="xiangqi"] .home-card-name').textContent,
     settings: [...document.querySelectorAll('[data-setting] .home-card-name')].map(e => e.textContent),
     updateHint: document.getElementById('update-feed-hint').textContent,
+    feedInput: !!document.getElementById('update-feed-input'),
+    feedSave: !!document.getElementById('update-feed-save'),
+    feedReadonly: document.getElementById('update-feed-readonly')?.textContent ?? '',
     title: document.title,
   }))()`);
   console.log('HOME', loc, JSON.stringify(home));
   const e = expected[loc];
   if (home.stored !== loc || home.home !== e.home || home.hero !== e.hero || home.card !== e.game) throw new Error(`${loc}: 主页文案未切换`);
   if (!home.updateHint.includes('GitHub')) throw new Error(`${loc}: 更新源提示未指向 GitHub`);
+  if (home.feedInput || home.feedSave) throw new Error(`${loc}: 更新源仍可编辑`);
+  if (!home.feedReadonly.includes('raw.githubusercontent.com/Maboroshi-Kuroba/YIJIE/main/latest.json')) throw new Error(`${loc}: 只读更新源不是 GitHub 官方地址`);
   if (home.settings.length !== 5) throw new Error(`${loc}: 设置卡片数量不对`);
 
   // 进游戏验证标题、简介、规则速查

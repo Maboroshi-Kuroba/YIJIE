@@ -3,7 +3,7 @@
  */
 import assert from 'node:assert/strict';
 import {
-  compareVersions, parseManifest, pickUpdateFile, resolveAsset, resolveFeed, safeFileName, DEFAULT_FEED,
+  compareVersions, parseManifest, pickUpdateFile, resolveAsset, resolveFeed, safeFileName, DEFAULT_FEED, assertTrustedUrl,
 } from '../src/update-core';
 
 // 1. 版本比较
@@ -51,6 +51,22 @@ import {
   assert.equal(resolveFeed(''), null);
   assert.equal(resolveFeed('   '), null);
   assert.equal(DEFAULT_FEED, 'https://raw.githubusercontent.com/Maboroshi-Kuroba/YIJIE/main/latest.json');
+}
+
+// 2b. 更新源锁定 GitHub 官方域
+{
+  assertTrustedUrl(DEFAULT_FEED);
+  assertTrustedUrl('https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.3/YIJIE-1.2.3-Setup.exe');
+  assertTrustedUrl('https://release-assets.githubusercontent.com/github-production-release-asset/123');
+  for (const bad of [
+    'http://raw.githubusercontent.com/Maboroshi-Kuroba/YIJIE/main/latest.json',
+    'https://evil.example.com/latest.json',
+    'https://github.com.evil.example.com/x.exe',
+    'file:///D:/upd/latest.json',
+    'F:/chess/installers/latest.json',
+  ]) {
+    assert.throws(() => assertTrustedUrl(bad), `必须拒绝非官方更新地址：${bad}`);
+  }
 }
 
 // 3. 清单解析

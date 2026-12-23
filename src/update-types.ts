@@ -30,8 +30,6 @@ export interface UpdateManifest {
 }
 
 export interface UpdateConfig {
-  /** 更新源：本地目录 / file:// / http(s) 地址（指向目录或 latest.json） */
-  feed: string;
   autoCheck: boolean;
   autoDownload: boolean;
 }
@@ -54,10 +52,8 @@ export interface UpdateState {
   phase: UpdatePhase;
   current: string;
   mode: UpdateMode;
-  /** 实际生效的更新源（环境变量优先时会与 config.feed 不同） */
+  /** 固定更新源（只读展示，不可修改） */
   feed: string;
-  /** 更新源是否能在界面里修改（被环境变量固定时为 false） */
-  feedEditable: boolean;
   config: UpdateConfig;
   latest: UpdateLatest | null;
   progress: UpdateProgress | null;

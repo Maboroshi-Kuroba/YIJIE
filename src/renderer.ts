@@ -1326,8 +1326,7 @@ const updNotesEl = $('update-notes');
 const updCheckBtn = $('update-check-btn') as HTMLButtonElement;
 const updDownloadBtn = $('update-download-btn') as HTMLButtonElement;
 const updInstallBtn = $('update-install-btn') as HTMLButtonElement;
-const updFeedInput = $('update-feed-input') as HTMLInputElement;
-const updFeedSave = $('update-feed-save') as HTMLButtonElement;
+const updFeedReadonly = $('update-feed-readonly');
 const updFeedHint = $('update-feed-hint');
 const updAutoCheck = $('update-auto-check') as HTMLInputElement;
 const updAutoDownload = $('update-auto-download') as HTMLInputElement;
@@ -1342,7 +1341,6 @@ const updPillBarWrap = $('update-pill-bar-wrap');
 const updPillBar = $('update-pill-bar-fill');
 const updFoot = $('update-foot');
 let updState: UpdateState | null = null;
-let updFeedTouched = false;
 
 function fmtBytes(n: number): string {
   if (!Number.isFinite(n) || n <= 0) return '0 MB';
@@ -1395,6 +1393,8 @@ function renderUpdatePanel(): void {
     updCheckBtn.disabled = true;
     updDownloadBtn.hidden = true;
     updInstallBtn.hidden = true;
+    updFeedReadonly.textContent = 'https://raw.githubusercontent.com/Maboroshi-Kuroba/YIJIE/main/latest.json';
+    updFeedHint.textContent = t('upd.feedHint');
     return;
   }
   $('update-current').textContent = `当前 v${s.current} · ${updModeLabel(s.mode)}`;
@@ -1440,12 +1440,8 @@ function renderUpdatePanel(): void {
   updAutoDownload.checked = s.config.autoDownload;
   updAutoCheck.disabled = !s.supported || busy;
   updAutoDownload.disabled = !s.supported || busy;
-  if (!updFeedTouched) updFeedInput.value = s.feed;
-  const feedLocked = !s.feedEditable || busy;
-  updFeedInput.disabled = feedLocked;
-  updFeedSave.disabled = feedLocked;
-  updFeedHint.textContent = s.feedEditable ? t('upd.feedHint')
-    : (getLocale() === 'zh' ? '更新源由环境变量 YIJIE_UPDATE_FEED 指定' : 'Update feed is set by YIJIE_UPDATE_FEED');
+  updFeedReadonly.textContent = s.feed;
+  updFeedHint.textContent = t('upd.feedHint');
   const localeTag = getLocale() === 'zh' ? 'zh-CN' : getLocale() === 'ja' ? 'ja-JP' : 'en-US';
   const checkedAt = s.checkedAt ? new Date(s.checkedAt).toLocaleTimeString(localeTag, { hour: '2-digit', minute: '2-digit' }) : '';
   const shaText = getLocale() === 'zh' ? '安装包下载后会校验 SHA-256，安装前不会改动当前版本。'
@@ -1492,8 +1488,6 @@ function renderUpdateUi(): void {
 }
 function openUpdatePanel(autoCheck = false): void {
   updPanel.hidden = false;
-  updFeedTouched = false;
-  if (updState) updFeedInput.value = updState.feed;
   renderUpdateUi();
   if (autoCheck && updateBridge && updState && updState.supported) {
     const ph = updState.phase;
@@ -1503,7 +1497,6 @@ function openUpdatePanel(autoCheck = false): void {
 function closeUpdatePanel(): void {
   if (updPanel.hidden) return;
   updPanel.hidden = true;
-  updFeedTouched = false;
   renderUpdateUi();
 }
 async function runUpdateCheck(): Promise<void> {
@@ -1526,21 +1519,6 @@ updInstallBtn.addEventListener('click', async () => {
   updInstallBtn.disabled = true;
   updInstallBtn.textContent = getLocale() === 'zh' ? '正在更新…' : getLocale() === 'ja' ? '更新中…' : 'Updating…';
   try { await updateBridge.install(); } catch { toast(t('upd.toastFailDownload')); }
-});
-updFeedInput.addEventListener('input', () => { updFeedTouched = true; });
-updFeedInput.addEventListener('keydown', e => { if (e.key === 'Enter') updFeedSave.click(); });
-updFeedSave.addEventListener('click', async () => {
-  if (!updateBridge) return;
-  const feed = updFeedInput.value.trim();
-  if (!feed) { toast(t('upd.toastEmptyFeed')); return; }
-  if (feed === updState?.feed) { void runUpdateCheck(); return; }
-  updFeedTouched = false;
-  try {
-    const res = await updateBridge.setConfig({ feed });
-    if (res) { updState = res; renderUpdateUi(); }
-    toast(t('upd.toastSaved'));
-    void runUpdateCheck();
-  } catch { toast('保存失败，请稍后再试'); }
 });
 updAutoCheck.addEventListener('change', async () => {
   if (!updateBridge) return;

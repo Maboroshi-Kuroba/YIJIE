@@ -8,6 +8,24 @@ import type { UpdateFile, UpdateManifest, UpdateMode } from './update-types';
 /** 默认更新源锁定 GitHub 仓库主干上的 latest.json（发布页资产由 GitHub Releases 托管）。 */
 export const DEFAULT_FEED = 'https://raw.githubusercontent.com/Maboroshi-Kuroba/YIJIE/main/latest.json';
 
+/** 允许下载更新清单与安装包的 GitHub 官方域名（其余一律拒绝）。 */
+export const TRUSTED_UPDATE_HOSTS = new Set([
+  'raw.githubusercontent.com',
+  'github.com',
+  'objects.githubusercontent.com',
+  'release-assets.githubusercontent.com',
+  'github-releases.githubusercontent.com',
+]);
+
+/** 校验地址是否属于 GitHub 官方更新域，防止被重定向或清单篡改引到第三方。 */
+export function assertTrustedUrl(url: string): void {
+  let parsed: URL;
+  try { parsed = new URL(url); } catch { throw new Error('更新地址无效'); }
+  if (parsed.protocol !== 'https:' || !TRUSTED_UPDATE_HOSTS.has(parsed.hostname.toLowerCase())) {
+    throw new Error('更新地址不是 GitHub 官方源，已拒绝');
+  }
+}
+
 /** 比较两个版本号（支持 1.2 / v1.2.3 / 1.2.3-beta 形式，只看数字段）。 */
 export function compareVersions(a: string, b: string): number {
   const parse = (v: string) => String(v ?? '')
