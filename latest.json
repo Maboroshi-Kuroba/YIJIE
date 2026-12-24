@@ -1,17 +1,17 @@
 {
-  "version": "1.2.4",
-  "pubDate": "2026-12-23",
-  "notes": "自动更新源锁死为 GitHub 官方仓库：移除界面可编辑更新路径，忽略环境变量与旧版自定义源，清单和安装包只允许 GitHub 官方域；最终用户无需安装 Node.js。",
+  "version": "1.2.5",
+  "pubDate": "2026-12-24",
+  "notes": "棋子与牌面全面重设计（Ardot 可编辑稿）、视角 2D/2.5D/3D 与后手自动翻转、真 3D 人偶去积木化、AI 主动/被动战术语音区分、双面酒馆视觉与三语修正、军旗重制为正版陆战棋规则。",
   "files": {
     "setup": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.4/YIJIE-1.2.4-Setup.exe",
-      "size": 135050659,
-      "sha256": "ce82179e061b5b6ee5b0e0fba0983cc1cf24667d1020dc87be1ebabc33ac2e93"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.5/YIJIE-1.2.5-Setup.exe",
+      "size": 135011323,
+      "sha256": "e3bd29efc388d17607fe81329f6f7db0300c1e440e89115b34e4f2b27275f505"
     },
     "portable": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.4/YIJIE-1.2.4-Portable.exe",
-      "size": 121738069,
-      "sha256": "541800c594f02609926c8e65596f17d0fb55a1499cc89a52ccabd2144b65fc3b"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.5/YIJIE-1.2.5-Portable.exe",
+      "size": 121681298,
+      "sha256": "d7ca4802b2270580f6b6fb48e8a99f85cdaef2262ad728e2ccf8da8afcad05c9"
     }
   }
 }
