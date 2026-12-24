@@ -22,7 +22,7 @@ const ART: Record<string, string> = {
   象: 'elephant', 狮: 'lion', 虎: 'tiger', 豹: 'leopard',
   狼: 'wolf', 狗: 'dog', 猫: 'cat', 鼠: 'mouse',
 };
-const spriteOf = (p: Animal) => `./assets/animal/${p.owner === 0 ? 'red' : 'blue'}-${ART[p.kind]}.svg`;
+const spriteOf = (p: Animal) => `./assets/animal-v2/${p.owner === 0 ? 'red' : 'blue'}-${ART[p.kind]}.svg`;
 
 function initBoard() {
   const b: (Animal | null)[][] = Array.from({ length: ROWS }, () => Array<Animal | null>(COLS).fill(null));

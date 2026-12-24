@@ -123,7 +123,7 @@ const fixed = () => 0.999;   // 固定随机数，避开随机分支、保证可
     assert.ok(existsSync(p!.sprite.replace(/^\.\//, '')), `${g.id} 形象素材应存在`);
     names.add(p!.name); titles.add(p!.title); mottos.add(p!.motto);
     const init = g.init();
-    for (const kind of ['thinking', 'moved', 'check', 'forked', 'pinned', 'win', 'lose', 'idle', 'bombed', 'counter', 'read'] as const) {
+    for (const kind of ['thinking', 'moved', 'capture', 'captured', 'check', 'checked', 'fork', 'forked', 'pin', 'pinned', 'mate', 'checkmated', 'win', 'lose', 'idle', 'bombed', 'counter', 'read'] as const) {
       for (let i = 0; i < 20; i++) {
         const line = p!.quote(kind, init, '大师');
         assert.ok(typeof line === 'string' && line.length > 1, `${g.id}/${kind} 应生成台词`);
@@ -139,7 +139,7 @@ const fixed = () => 0.999;   // 固定随机数，避开随机分支、保证可
 
 // 9. 生成式台词：同一情境大量生成应有多种说法（避免单一），且连续台词尽量不重复
 {
-  const kinds = ['thinking', 'moved', 'check', 'win', 'lose', 'idle'] as const;
+  const kinds = ['thinking', 'moved', 'check', 'checked', 'capture', 'captured', 'fork', 'forked', 'pin', 'pinned', 'mate', 'checkmated', 'win', 'lose', 'idle'] as const;
   for (const g of games) {
     const p = personaOf(g.id)!;
     const s = g.init();

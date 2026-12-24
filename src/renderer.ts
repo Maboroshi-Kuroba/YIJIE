@@ -18,7 +18,8 @@ import type { TavernData } from './games/tavern';
 import { gdSettleRound, gdRunTributes, type GdData } from './games/guandan';
 import type { Game, GameState, ViewLine, ViewNode } from './types';
 import { readCardIntent, type OpponentIntent } from './intent';
-import { boardTacticEvent, boardActionEvent, type BoardTalkEvent } from './board-talk';
+import { detectBoardTalk, type BoardTalkEvent } from './board-talk';
+import { flipView, shouldAutoFlip } from './board-flip';
 import { royalTargetOf, makeShatterPlan, type RoyalTarget } from './shatter';
 import { drawShatter, cancelShatter } from './shatter-view';
 import { comboFxKind, playComboFx, clearComboFx } from './big-fx';
@@ -164,8 +165,7 @@ function ddScheduleAi() {
           sayRead(seenIntent);
         }
         else {
-          const tense = /炸弹|王炸|同花顺|进贡|百搭/.test(next.message);
-          say(tense ? 'check' : 'moved');
+          say('moved');
         }
         ddScheduleAi();   // 连续多个 AI 座位行动
       }
@@ -181,7 +181,7 @@ function renderCard() {
   boardAreaEl.hidden = true;
   cardTableEl.hidden = false;
   actionsEl.innerHTML = '';
-  $('status').textContent = state.message;
+  $('status').textContent = trDynamic(state.message);
   $('move-count').textContent = `第 ${state.moves} 手`;
   const dot = $('turn-dot');
   const seatColors = ['#2f6df6', '#d64545', '#3a9e6f', '#c98a1f'];
@@ -282,10 +282,10 @@ const playerTurn = () => reviewIndex < 0 && (!!game.solo || !!game.cardGame || !
 const levelName = () => AI_LEVELS.find(l => l.id === aiLevel)?.name ?? '';
 
 /** 让当前游戏的角色按情境说一句话（生成式，避免重复）。intent 用于「识破对手意图」台词。 */
-function say(kind: QuoteKind, thinking = false, intent?: OpponentIntent | null): string {
+function say(kind: QuoteKind, thinking = false, intent?: OpponentIntent | null, target?: string): string {
   const p = personaOf(game.id);
   if (!p) return '';
-  const line = p.quote(kind, state, levelName(), aiSide, intent);
+  const line = p.quote(kind, state, levelName(), aiSide, intent, target);
   setAiHint(line, thinking);
   // 思考中的内心话不朗读，避免和落子后的台词互相打断。
   if (!thinking && isVoiceEnabled()) speakLine(line, game.id);
@@ -297,6 +297,8 @@ function setAiHint(text: string, thinking = false) {
   aiHintEl.classList.toggle('thinking', thinking);
   const p = personaOf(game.id);
   if (p) $('persona-quote').textContent = text;
+  const imSpeech = document.getElementById('im-speech');
+  if (imSpeech) { imSpeech.textContent = text; imSpeech.hidden = !text; }
 }
 
 /** 棋类平时静默：不显示台词气泡，也不朗读。 */
@@ -304,15 +306,9 @@ const isBoardGame = () => !game.solo && !game.cardGame;
 function quietAi() { setAiHint(''); }
 
 let lastBoardTalkAt = 0;
-function sayBoardEvent(ev: BoardTalkEvent) {
-  switch (ev) {
-    case 'capture': say('moved'); break;
-    case 'check': say('check'); break;
-    case 'forked': say('forked'); break;
-    case 'pinned': say('pinned'); break;
-    case 'mate': say('win'); break;
-    case 'checkmated': say('lose'); break;
-  }
+function sayBoardEvent(ev: BoardTalkEvent, target?: string) {
+  // 事件名与 QuoteKind 一一对应：主动/被动严格分开，target 为具体棋子名
+  say(ev, false, undefined, target);
   lastBoardTalkAt = Date.now();
 }
 
@@ -339,10 +335,14 @@ function renderPersona() {
   const p = personaOf(game.id);
   if (!p) { card.hidden = true; hidePersona3d(); return; }
   card.hidden = false;
+  // 牌类周围已经有座位上的 3D 角色，资料卡只保留文字台词，不再在左上角放一个悬浮迷你小人
+  const cardMode = !!game.cardGame;
+  card.classList.toggle('card-quote-only', cardMode);
   const avatar = $('persona-avatar');
   $('persona-name').textContent = p.name;
   $('persona-title').textContent = p.title;
   $('persona-motto').textContent = p.motto;
+  if (cardMode) { hidePersona3d(); return; }
   syncPersona3d(avatar, p.id);
   requestAnimationFrame(() => syncPersona3d(avatar, p.id));
 }
@@ -360,14 +360,10 @@ function scheduleAi(fromPlayer = true) {
   aiThinking = true;
   const board = isBoardGame();
   if (!board) say('thinking', true);
-  $('status').textContent = 'AI 正在思考…';
+  $('status').textContent = t('stage.aiThinking');
   const token = aiToken;
-  // 玩家上一手若新形成捉双/牵制，先点破再走子
-  let tactic: BoardTalkEvent | null = null;
-  if (board && fromPlayer && history.length) {
-    tactic = boardTacticEvent(game.id, history[history.length - 1], state, aiSide);
-    if (tactic) sayBoardEvent(tactic);
-  }
+  // 玩家上一手的被动事件（被吃/被将/被捉双/被牵制）已在 apply 中播报，这里只记录时间避免抢话
+  const talkAtSchedule = lastBoardTalkAt;
   // 让「思考中」先绘制出来，再做同步搜索
   aiTimer = window.setTimeout(() => {
     aiTimer = 0;
@@ -393,26 +389,29 @@ function scheduleAi(fromPlayer = true) {
     render(prev);
     if (state.status !== 'playing') {
       if (board) {
-        const ev = boardActionEvent(game.id, before, state, aiSide);
-        if (ev) sayBoardEvent(ev); else quietAi();
+        const d = detectBoardTalk(game.id, before, state, aiSide, aiSide);
+        if (d) sayBoardEvent(d.event, d.target);
+        else {
+          const aiWon = state.status === (aiSide === 0 ? 'win0' : 'win1');
+          say(aiWon ? 'win' : 'lose');
+        }
       } else {
         const aiWon = state.status === (aiSide === 0 ? 'win0' : 'win1');
         say(aiWon ? 'win' : 'lose');
       }
       toast(state.message);
     } else if (board) {
-      const ev = boardActionEvent(game.id, before, state, aiSide);
-      // 刚报过捉双/牵制时，紧跟着的普通吃子不再连发；将杀类始终报
-      const covered = !!tactic && Date.now() - lastBoardTalkAt < 1200
-        && ev !== 'mate' && ev !== 'checkmated';
-      if (ev && !covered) sayBoardEvent(ev);
-      else if (!tactic) quietAi();
+      const d = detectBoardTalk(game.id, before, state, aiSide, aiSide);
+      // 刚报过玩家的「被吃/被将」时，AI 回敬将军或将杀可以说，普通吃子不抢话
+      const playerJustSpoke = lastBoardTalkAt !== talkAtSchedule && Date.now() - lastBoardTalkAt < 2500;
+      const important = d && (d.event === 'mate' || d.event === 'checkmated' || d.event === 'check');
+      if (d && (!playerJustSpoke || important)) sayBoardEvent(d.event, d.target);
+      else if (!playerJustSpoke) quietAi();
       if (state.turn === aiSide) scheduleAi(false);  // 飞行棋掷出 6 后仍是 AI 回合
     } else {
-      const tense = /将军|将死|逼和|危险/.test(next.message);
       // 看穿了对手的明确威胁，就把「你想干啥」点破，比普通的落子点评更像人
       if (seenIntent && seenIntent.urgency >= 0.65 && Math.random() < 0.75) sayRead(seenIntent);
-      else say(tense ? 'check' : 'moved');
+      else say('moved');
       if (state.turn === aiSide) scheduleAi(false);  // 飞行棋掷出 6 后仍是 AI 回合
     }
     // 思考时长按档位递增，让「正在思考」清晰可见；高难度搜索可能超时，取两者较长
@@ -436,7 +435,7 @@ function resetAiContext() {
 }
 
 function toast(text: string) {
-  toastEl.textContent = text;
+  toastEl.textContent = trDynamic(text);
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => toastEl.classList.remove('show'), 1800);
@@ -569,10 +568,56 @@ function hideFallenRoyal(target: RoyalTarget) {
   }
 }
 
+type ViewMode = '2d' | '2.5d' | '3d';
+const VIEW_MODES: ViewMode[] = ['3d', '2.5d', '2d'];
+let viewMode: ViewMode = (() => {
+  try {
+    const s = localStorage.getItem('yijie.viewMode');
+    if (s === '2d' || s === '2.5d' || s === '3d') return s;
+  } catch { /* ignore */ }
+  return '2.5d';
+})();
+/** null 表示跟随「后手自动翻转」，非 null 为玩家手动指定。 */
+let flipOverride: boolean | null = null;
+
+function applyViewMode() {
+  document.documentElement.dataset.viewMode = viewMode;
+}
+function isBoardFlipped() {
+  return flipOverride ?? shouldAutoFlip(game.id, aiEnabled, aiSide);
+}
+function cycleViewMode() {
+  viewMode = VIEW_MODES[(VIEW_MODES.indexOf(viewMode) + 1) % VIEW_MODES.length];
+  try { localStorage.setItem('yijie.viewMode', viewMode); } catch { /* ignore */ }
+  applyViewMode();
+  syncViewControls();
+  if (!game.cardGame) render();
+  else if (!cardTableEl.hidden) requestAnimationFrame(() => sync3dFigures(cardTableEl));
+}
+function syncViewControls() {
+  applyViewMode();
+  const canFlip = !atHome() && !game.cardGame && !game.solo;
+  const btnFlip = $('btn-flip-board') as HTMLButtonElement;
+  btnFlip.hidden = !canFlip;
+  btnFlip.classList.toggle('primary', canFlip && isBoardFlipped());
+  $('btn-view-mode').textContent = `${t('stage.viewPrefix')}${viewMode.toUpperCase()}`;
+  const sideItem = $('im-side-item');
+  if (sideItem) sideItem.hidden = atHome() || !!game.solo || !!game.cardGame || $('ai-bar').style.display === 'none';
+  $('im-side-label').textContent = aiSide === 0 ? t('im.sideFirst') : t('im.sideSecond');
+  const flipItem = $('im-flip-item');
+  if (flipItem) flipItem.hidden = !canFlip;
+  $('im-flip-label').textContent = isBoardFlipped() ? t('im.flipped') : t('im.flip');
+  $('im-view-label').textContent = `${t('stage.viewPrefix')}${viewMode.toUpperCase()}`;
+}
+
 function renderBoard(prev?: ReturnType<Game['view']>) {
   cancelAnims();
   cancelShatter();
-  const v = game.view(state);
+  const flipped = isBoardFlipped();
+  const rawV = game.view(state);
+  const v = flipped ? flipView(rawV) : rawV;
+  const pv = prev ? (flipped ? flipView(prev) : prev) : undefined;
+  boardEl.dataset.game = game.id;
   const lineMarkup = (l: ViewLine) =>
     `<line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="${l.color ?? '#d7dce4'}" stroke-width="${l.width ?? 1}"${l.dash ? ` stroke-dasharray="${l.dash}"` : ''} pointer-events="none"/>`;
   const lines = (v.lines ?? []).map(lineMarkup).join('');
@@ -582,7 +627,7 @@ function renderBoard(prev?: ReturnType<Game['view']>) {
   boardEl.style.setProperty('--board-pad', `${(12 * k).toFixed(1)}px`);
   boardEl.innerHTML = `<svg width="${((v.width + 24) * k).toFixed(1)}" height="${((v.height + 24) * k).toFixed(1)}" viewBox="0 0 ${v.width} ${v.height}" xmlns="http://www.w3.org/2000/svg"><g class="board-content">${lines}${v.nodes.map(nodeMarkup).join('')}${overLines}</g><g class="fx-layer" pointer-events="none"></g></svg>`;
   const fxLayer = boardEl.querySelector<SVGGElement>('.fx-layer')!;
-  runFx(planFx(prev, v), fxLayer);
+  runFx(planFx(pv, v), fxLayer);
 
   // 将死 / 困毙 / 夺得敌方玉：输方的王炸成碎片，碎片永久留在棋盘上。
   const target = royalTargetOf(game.id, state, v);
@@ -615,8 +660,12 @@ function renderHand() {
 }
 
 function renderActions() {
+  // 牌类牌桌内部已自带出牌/开牌按钮，不再在底部重复渲染一排按钮
+  if (game.cardGame) { actionsEl.innerHTML = ''; actionsEl.hidden = true; return; }
+  actionsEl.hidden = false;
   const list = game.actions?.(state) ?? [];
-  actionsEl.innerHTML = list.map(a => `<button class="btn${a.id.startsWith('end') ? ' primary' : ''}" data-action="${esc(a.id)}">${esc(trDynamic(a.label))}</button>`).join('');
+  actionsEl.hidden = list.length === 0;
+  actionsEl.innerHTML = list.map(a => `<button class="btn${a.id.startsWith('end') || a.id === 'redeploy' ? ' primary' : ''}" data-action="${esc(a.id)}">${esc(trDynamic(a.label))}</button>`).join('');
   actionsEl.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(el => {
     el.addEventListener('click', () => {
       if (!playerTurn()) { toast('等 AI 走完再操作'); return; }
@@ -759,15 +808,27 @@ function apply(fn: () => GameState) {
   recordMove(before, prevTurn);
   render(prev);
   if (state.status !== 'playing') {
-    // 单人游戏（扫雷/数独/华容道）终局由角色报喜/报忧；棋类只报将杀/被将杀
+    // 单人游戏（扫雷/数独/华容道）终局由角色报喜/报忧；棋类报将杀/被将杀或胜负
     if (isBoardGame()) {
-      const ev = boardActionEvent(game.id, before, state, aiSide);
-      if (ev) sayBoardEvent(ev); else quietAi();
+      const d = detectBoardTalk(game.id, before, state, prevTurn, aiSide);
+      if (d) sayBoardEvent(d.event, d.target);
+      else {
+        const playerWon = state.status === (aiSide === 0 ? 'win1' : 'win0');
+        say(playerWon ? 'win' : 'lose');
+      }
     } else if (game.solo) say(state.status === 'win0' ? 'win' : 'lose');
     toast(state.message);
   } else if (game.solo) {
-    say(/踩到地雷|冲突|危险|堵住/.test(state.message) ? 'check' : 'moved');
-  } else maybeAi();
+    say('moved');
+  } else {
+    // 玩家刚落子：若 AI 启用且轮到 AI，AI 被动事件由这里播报（被吃/被将/被捉双/被牵制），随后 AI 思考
+    if (isBoardGame() && aiEnabled) {
+      const d = detectBoardTalk(game.id, before, state, prevTurn, aiSide);
+      if (d) sayBoardEvent(d.event, d.target);
+      else quietAi();
+    }
+    maybeAi();
+  }
 }
 
 /* ---------------- 拖拽移动 ---------------- */
@@ -943,6 +1004,7 @@ function syncImmersiveControls() {
   // 人机对弈入口只在支持 AI 的对弈棋类出现（solo / 牌类没有该设置）
   const aiItem = document.getElementById('im-ai-item');
   if (aiItem) aiItem.hidden = atHome() || !!game.solo || !!game.cardGame || $('ai-bar').style.display === 'none';
+  syncViewControls();
 }
 
 function closeImmersivePanels() {
@@ -1030,6 +1092,17 @@ imMenu.querySelectorAll<HTMLButtonElement>('[data-im]').forEach(b => {
       case 'voice': $('btn-voice').click(); syncImmersiveControls(); break;
       case 'lang': setLocale(nextLocale()); break;
       case 'ai': document.body.classList.toggle('im-ai-open'); break;
+      case 'side': {
+        if (!aiEnabledEl.checked) {
+          aiEnabledEl.checked = true;
+          aiEnabledEl.dispatchEvent(new Event('change'));
+        }
+        aiSideEl.value = aiSide === 0 ? '1' : '0';
+        aiSideEl.dispatchEvent(new Event('change'));
+        break;
+      }
+      case 'flip': flipOverride = !isBoardFlipped(); render(); break;
+      case 'view': cycleViewMode(); break;
       case 'restart': $('btn-restart').click(); break;
       case 'undo': $('btn-undo').click(); break;
     }
@@ -1116,6 +1189,7 @@ function buildHome() {
   cancelAi();
   cancelDdAi();
   if (!g.cardGame) clear3dFigures();
+  flipOverride = null;
   game = g;
   state = game.init();
   history = [];
@@ -1225,8 +1299,9 @@ aiEnabledEl.addEventListener('change', () => {
   if (aiEnabled) {
     // 开启时若轮到 AI（例如 AI 执先手），立刻开走
     if (state.moves === 0 && aiSide === 0) { state = game.init(); history = []; resetRecord(); render(); }
+    else render();
     maybeAi();
-  } else cancelAi();
+  } else { cancelAi(); render(); }
 });
 aiLevelEl.addEventListener('change', () => {
   aiLevel = aiLevelEl.value as AiLevel;
@@ -1235,9 +1310,18 @@ aiLevelEl.addEventListener('change', () => {
 });
 aiSideEl.addEventListener('change', () => {
   aiSide = Number(aiSideEl.value) as 0 | 1;
+  flipOverride = null;
   setAiHint(aiControlHint(), aiThinking);
   if (aiEnabled) { state = game.init(); history = []; resetRecord(); render(); maybeAi(); }
+  else { render(); syncImmersiveControls(); }
 });
+$('btn-flip-board').addEventListener('click', () => {
+  flipOverride = !isBoardFlipped();
+  render();
+});
+$('btn-view-mode').addEventListener('click', cycleViewMode);
+applyViewMode();
+syncViewControls();
 syncAiControls();
 
 /* ---------------- AI 配音 ---------------- */

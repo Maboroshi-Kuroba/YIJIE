@@ -8,6 +8,7 @@
  * 只做「演」，不碰任何规则状态；牌序、手牌、发牌结果一律由游戏层决定。
  */
 import { backImage } from './theme';
+import { t } from './i18n';
 
 /** 座位在桌面上的极角（deg；0=右，90=下，180=左，270=上）。 */
 export function seatAngle(seat: number, seatCount: number): number {
@@ -194,7 +195,7 @@ export function playShuffleScene(opts: ShuffleSceneOpts = {}): void {
       <span class="fx-stack-shadow"></span>
       ${cards}
     </div>
-    <div class="fx-tip">点击任意处跳过</div>`;
+    <div class="fx-tip">${t('stage.dealSkip')}</div>`;
     table.appendChild(layer);
     let done = false;
     const close = () => {
@@ -278,8 +279,8 @@ export function dealDeckPlan(opts: {
 }): DealDeckPlan {
   const dealt = Math.max(0, Math.floor(opts.dealt));
   const flip = opts.flip ? 1 : 0;
-  const flyStart = opts.flyStart ?? 1420;
-  const gap = opts.gap ?? 60;
+  const flyStart = opts.flyStart ?? 1680;
+  const gap = opts.gap ?? 105;
   const deckLeft = Math.max(0, opts.deckLeft ?? ((opts.deckTotal ?? dealt + flip) - dealt - flip));
   const deckTotal = Math.max(dealt + flip + deckLeft, opts.deckTotal ?? (dealt + flip + deckLeft));
   // 画面每家最多演 12 张，真实发牌可能更多：按真实张数缩放每次飞牌的扣减量，
@@ -368,9 +369,9 @@ function runDealScene(opts: DealSceneOpts): void {
     return { x: center.x + Math.cos(a) * rect.width * 0.34, y: center.y + Math.sin(a) * rect.height * 0.34 };
   };
 
-  // 每张牌的间隔：牌多时压紧，整段飞牌控制在 ~2 秒内，避免整段演出拖太久
-  const gap = Math.round(Math.max(26, Math.min(74, 1900 / Math.max(1, totalCards))));
-  const flyStart = 1420;     // 桌面中央先快速假洗牌的时长（ms）
+  // 每张牌的间隔：放慢到约 95~150ms 一张，让玩家看清逐张落牌，不再一闪而过
+  const gap = Math.round(Math.max(95, Math.min(150, 3300 / Math.max(1, totalCards))));
+  const flyStart = 1680;     // 桌面中央先假洗牌（ms），随后逐张慢发
   const given = new Array<number>(n).fill(0);      // 每家已发张数（用于摊牌偏移）
   const fly: string[] = [];
   sequence.forEach((seat, k) => {
@@ -446,7 +447,7 @@ function runDealScene(opts: DealSceneOpts): void {
     ${remainHtml}
     ${flipHtml}
     ${fly.join('')}
-    <div class="fx-tip">点击任意处跳过</div>`;
+    <div class="fx-tip">${t('stage.dealSkip')}</div>`;
   table.classList.add('fx-dealing');
   table.appendChild(layer);
 

@@ -59,6 +59,8 @@
             <p id="game-desc"></p>
           </div>
           <div class="controls">
+            <button class="btn ghost" id="btn-flip-board" data-i18n="stage.flipBoard" data-i18n-title="stage.flipTitle" title="翻转棋盘，让自己一方在下方">翻转棋盘</button>
+            <button class="btn ghost" id="btn-view-mode" data-i18n-title="stage.viewTitle" title="切换 3D / 2.5D / 2D 视角">视角：2.5D</button>
             <button class="btn" id="btn-restart" data-i18n="stage.restart">重新开始</button>
             <button class="btn ghost" id="btn-undo" data-i18n="stage.undo">悔棋</button>
             <button class="btn ghost" id="btn-record" data-i18n="stage.record">棋谱</button>
@@ -140,6 +142,7 @@
 
     <!-- 沉浸全屏：四角图标控件，只有游戏界面与棋盘留在中央 -->
     <div id="immersive-ui" hidden>
+      <div class="im-speech" id="im-speech" hidden></div>
       <div class="im-corner im-top-right">
         <button class="im-btn im-update-btn" id="im-update" data-i18n-title="im.update" data-i18n-aria="im.update" title="检查更新" aria-label="检查更新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 19h16"/></svg><i class="upd-dot" id="im-update-dot" hidden></i></button>
         <button class="im-btn" id="im-exit" data-i18n-title="im.exit" data-i18n-aria="im.exit" title="退出全屏（F11 / Alt+Enter / Esc）" aria-label="退出全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6"/></svg></button>
@@ -156,6 +159,9 @@
           <button class="im-item" data-im="restart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></svg><span data-i18n="im.restart">重新开始</span></button>
           <button class="im-item" data-im="undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span data-i18n="im.undo">悔棋</span></button>
           <button class="im-item" id="im-ai-item" data-im="ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="10" r="1.3" fill="currentColor"/><circle cx="15" cy="10" r="1.3" fill="currentColor"/><path d="M9 15h6"/></svg><span data-i18n="im.ai">人机对弈</span></button>
+          <button class="im-item" id="im-side-item" data-im="side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M4 7l3-3 3 3M17 20V4m-3 13 3 3 3-3"/></svg><span id="im-side-label" data-i18n="im.sideSecond">AI 执后手</span></button>
+          <button class="im-item" id="im-flip-item" data-im="flip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9a8 8 0 0 1 14-4l2 2M20 4v5h-5M20 15a8 8 0 0 1-14 4l-2-2M4 20v-5h5"/></svg><span id="im-flip-label" data-i18n="im.flip">翻转棋盘</span></button>
+          <button class="im-item" data-im="view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></svg><span id="im-view-label">视角：2.5D</span></button>
           <button class="im-item" data-im="voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span data-i18n="im.voice">AI 配音</span></button>
           <button class="im-item" data-im="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 0 0 0 18c1.7 0 2.2-1.3 1.3-2.2-.9-1 0-2.3 1.4-2.3H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="15" cy="7.5" r="1"/></svg><span data-i18n="im.theme">自定义主题</span></button>
           <button class="im-item" data-im="lang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span data-i18n="im.language">语言 / Language / 言語</span></button>

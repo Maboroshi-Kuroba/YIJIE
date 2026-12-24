@@ -148,6 +148,23 @@ body {
   border-radius: 10px; padding: 12px 16px;
 }
 .persona-card[hidden] { display: none; }
+/* 牌类模式：资料卡只作文字台词条，不在左上角悬浮迷你 3D 人偶 */
+.persona-card.card-quote-only { padding: 7px 14px; margin-bottom: 8px; gap: 10px; align-items: baseline; }
+.persona-card.card-quote-only .persona-avatar { display: none; }
+.persona-card.card-quote-only .persona-name { font-size: 13px; }
+.persona-card.card-quote-only .persona-title, .persona-card.card-quote-only .persona-motto { display: none; }
+.persona-card.card-quote-only .persona-info { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.persona-card.card-quote-only .persona-quote { margin-top: 0; font-size: 13px; }
+body.card-mode .persona-card.card-quote-only { position: relative; z-index: 5; }
+/* 沉浸牌桌时 AI 台词浮签（纯文字，无悬浮小人） */
+.im-speech {
+  position: fixed; left: 50%; top: 18px; transform: translateX(-50%);
+  z-index: 40; max-width: min(640px, 76vw); padding: 8px 18px;
+  border-radius: 18px; background: rgba(20, 18, 16, .86); color: #f6ead0;
+  border: 1px solid rgba(255, 215, 106, .45); box-shadow: 0 6px 20px rgba(0,0,0,.38);
+  font-size: 14px; line-height: 1.4; text-align: center; pointer-events: none;
+}
+.im-speech[hidden] { display: none; }
 .persona-avatar {
   width: 72px; height: 72px; flex: none; border-radius: 50%;
   background: radial-gradient(circle at 50% 30%, #fffdf6, #e7edf5);
@@ -172,6 +189,31 @@ body {
   padding: 12px; overflow: hidden;
 }
 .board svg { display: block; }
+/* 立体棋子落影，强化棋子与棋盘之间的高度差 */
+.board svg image { filter: drop-shadow(0 2.2px 1.8px rgba(38, 24, 8, .34)); }
+/* 木质棋盘底色：白子/木牌棋子对比更鲜明 */
+.board[data-game="gomoku"], .board[data-game="weiqi"], .board[data-game="connect6"] {
+  background: linear-gradient(135deg, #efd09a 0%, #e4be7d 52%, #d8ab67 100%);
+  border-color: #b58a4a;
+}
+.board[data-game="gomoku"] svg line, .board[data-game="weiqi"] svg line, .board[data-game="connect6"] svg line { stroke: #7c5b31; }
+.board[data-game="gomoku"] .node:not(.piece) circle, .board[data-game="weiqi"] .node:not(.piece) circle { fill: #8a683c; }
+.board[data-game="xiangqi"], .board[data-game="shogi"], .board[data-game="junqi"] {
+  background: linear-gradient(135deg, #f3dfb6 0%, #e9cd96 100%);
+  border-color: #bfa06b;
+}
+.board[data-game="reversi"] { background: #3d7a52; border-color: #2b5c3c; }
+.board[data-game="shogi"] svg line { stroke: #9c7b4d; }
+.board[data-game="xiangqi"] svg line { stroke: #9a7b48; }
+.board[data-game="junqi"] .node:not(.piece) text { font-size: 14px; font-weight: 700; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; fill: #6e4c1d; }
+.board { transition: transform .28s ease, box-shadow .28s ease; transform-origin: 50% 55%; }
+/* 视角切换：2D 纯平面 / 2.5D 轻倾立体落影 / 3D 深倾角强立体（只斜向倾斜，文字永不倒置） */
+html[data-view-mode="2d"] .board { transform: none; box-shadow: none; }
+html[data-view-mode="2d"] .board svg image { filter: drop-shadow(0 1px 1px rgba(0,0,0,.18)); }
+html[data-view-mode="2.5d"] .board { transform: perspective(1250px) rotateX(11deg); box-shadow: 0 10px 22px rgba(20, 24, 40, .16); }
+html[data-view-mode="3d"] .board { transform: perspective(1050px) rotateX(21deg) scale(.94); box-shadow: 0 18px 30px rgba(20, 24, 40, .22); }
+html[data-view-mode="3d"] .board svg image { filter: drop-shadow(0 6px 3px rgba(25, 18, 8, .4)); }
+html[data-view-mode="2.5d"] .card-table { filter: saturate(1.04); }
 .node { cursor: default; transition: opacity .12s; }
 .node.clickable { cursor: pointer; }
 .node.clickable:hover { opacity: .82; }
@@ -350,7 +392,7 @@ html[data-felt="ink"] {
 .dd-seat.right .dd-avatar { flex-direction: row-reverse; }
 .dd-avatar > span:first-child {
   width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
-  background: rgba(255,255,255,.18); font-size: 14px;
+  background: rgba(255,255,255,.18); font-size: 11px; white-space: nowrap;
 }
 .dd-badge { font-size: 10px; padding: 1px 6px; border-radius: 8px; white-space: nowrap; }
 .dd-badge.landlord { background: #d64545; color: #fff; }
@@ -519,8 +561,8 @@ html[data-felt="ink"] {
 
 /* 牌类动画：只在真正发牌 / 出牌时由渲染层添加 .dealing / .fresh */
 .dd-card-slot.dealing {
-  animation: dd-deal-in .46s cubic-bezier(.2,.75,.3,1) both;
-  animation-delay: calc(var(--di, 0) * 14ms);
+  animation: dd-deal-in .56s cubic-bezier(.2,.75,.3,1) both;
+  animation-delay: calc(var(--di, 0) * 42ms);
 }
 @keyframes dd-deal-in {
   from { opacity: 0; transform: translateX(calc(-50% + var(--x))) translateY(calc(var(--dy, 0px) - 200px)) rotate(calc(var(--rot) + 24deg)) scale(.6); }
@@ -908,7 +950,9 @@ body.immersive .toast.show { transform: translateX(-50%) translateY(0); }
 .tv-fan { display: flex; }
 .tv-fan-card { display: block; width: 22px; height: 30px; margin-left: -8px; transform: rotate(calc((var(--i) - 2) * 3deg)); }
 .tv-fan-card:first-child { margin-left: 0; }
-.tv-center { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.tv-center { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 210px; max-width: 100%; }
+.tv-center .dd-status-line { max-width: min(360px, 78vw); }
+.tv-me .dd-me-info { justify-content: center; }
 .tv-deck { position: relative; display: inline-flex; align-items: flex-start; filter: drop-shadow(0 2px 5px rgba(0,0,0,.45)); }
 .tv-deck-card { display: block; width: calc(var(--card-mini-w) * .78); height: calc(var(--card-mini-h) * .78); }
 .tv-deck-card .dd-card { width: 100%; height: 100%; }
@@ -917,7 +961,7 @@ body.immersive .toast.show { transform: translateX(-50%) translateY(0); }
   border-radius: 9px; background: rgba(10,13,18,.9); border: 1px solid rgba(255,215,106,.45);
   color: #ffe7ac; font-size: 10px; font-weight: 800; line-height: 15px; text-align: center;
 }
-.tv-last-label { font-size: 11px; color: #ffe4a6; background: rgba(0,0,0,.32); padding: 2px 9px; border-radius: 9px; }
+.tv-last-label { font-size: 11px; color: #ffe4a6; background: rgba(0,0,0,.32); padding: 2px 9px; border-radius: 9px; white-space: nowrap; max-width: min(360px, 78vw); overflow: hidden; text-overflow: ellipsis; }
 .tv-last-cards, .tv-reveal-cards { display: flex; justify-content: center; gap: 3px; }
 .tv-last-cards .dd-card, .tv-reveal-cards .dd-card { width: calc(var(--card-mini-w) * .78); height: calc(var(--card-mini-h) * .78); box-shadow: 0 2px 5px rgba(0,0,0,.4); }
 .tv-last-empty { font-size: 11px; color: rgba(255,255,255,.4); }
@@ -1628,7 +1672,7 @@ body.card-mode .tv-picks { background: rgba(12, 10, 8, .88); border: 1px solid r
    （取负会让起点变成落点关于中央的镜像，牌就从各家外侧飞向座位，方向正好反了。） */
 .fx-card.fx-fly-card {
   left: calc(var(--tx) - var(--cw) / 2); top: calc(var(--ty) - var(--ch) / 2);
-  animation: fx-deal-fly 560ms cubic-bezier(.22, .72, .3, 1) both;
+  animation: fx-deal-fly 680ms cubic-bezier(.22, .72, .3, 1) both;
   animation-delay: calc(var(--fly-start) + var(--di) * var(--gap));
 }
 @keyframes fx-deal-fly {
@@ -1873,8 +1917,10 @@ body.card-mode .update-card .btn.primary { background: linear-gradient(180deg, #
   white-space: nowrap; font-size: 10px; font-weight: 700; color: #ffe7ac;
   text-shadow: 0 1px 3px rgba(0,0,0,.8);
 }
-/* 桌外 3D 角色占位后牌桌列可能略高于视口：操作栏吸底，保证按钮始终可点 */
-.stage > .actions { position: sticky; bottom: 0; z-index: 60; padding: 8px 10px; border-radius: 10px; background: rgba(14, 16, 16, .92); }
+/* 牌桌列可能略高于视口：牌类的吸底操作栏保留黑底防遮挡；棋类回到普通流式排布，不遮挡棋盘 */
+.stage > .actions { position: static; margin-top: 12px; padding: 0; background: transparent; }
+.stage > .actions:empty, .stage > .actions[hidden] { display: none !important; }
+body.card-mode .stage > .actions { position: sticky; bottom: 0; z-index: 60; padding: 8px 10px; border-radius: 10px; background: rgba(14, 16, 16, .92); }
 /* 桌外 3D 角色由视口层绘制后不占牌桌列高度；略压低桌面，保证操作按钮不被挤出视口 */
 .card-table > .dd-table, .card-table > .gd-table,
 .card-table > .uno-table, .card-table > .tv-table { max-height: 430px; }

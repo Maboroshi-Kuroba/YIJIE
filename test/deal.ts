@@ -83,7 +83,8 @@ import { dealSequence, dealDeckPlan } from '../src/table-scene';
   assert.equal(uno.counts[20], 87, '21 张手牌发完剩 87（含顶牌）');
   assert.equal(uno.flip, 1);
   assert.equal(uno.deckLeft, 86, '翻开顶牌后抽牌堆 86');
-  assert.ok(uno.flipAt > 1420 + 21 * 60, '翻牌在全部手牌发完之后');
+  assert.ok(uno.flipAt > 1680 + 21 * 105, '翻牌在全部手牌发完之后（慢速发牌）');
+  assert.ok(uno.duration > 4500, `发牌总时长应足够看清：${uno.duration}`);
   assert.ok(uno.settleAt > uno.flipAt, '剩余牌堆在翻牌之后落位');
 
   // 双面酒馆：46 = 20 手牌 + 1 主题牌 + 25 牌堆

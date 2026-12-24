@@ -3,8 +3,8 @@ import type { Game, GameState, Player, ViewNode } from '../types';import { cellI
 type Kind = 'K' | 'Q' | 'R' | 'B' | 'N' | 'P';
 type Piece = { owner: Player; kind: Kind };
 const CELL = 52, OX = 16, OY = 16;
-// 第二套无表情卡通棋子；旧的 assets/chess 是有眼睛笑嘴的「鬼畜素材」，按用户要求原样保留。
-const spriteOf = (p: Piece) => `./assets/chess-v2/${p.owner === 0 ? 'white' : 'black'}-${p.kind}.svg`;
+// 立体车削 3D 棋子（与 3D 王图标统一）；旧版 assets/chess 与 chess-v2 原样保留作历史素材。
+const spriteOf = (p: Piece) => `./assets/chess-v3/${p.owner === 0 ? 'white' : 'black'}-${p.kind}.svg`;
 const startRow: Kind[] = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
 
 function initBoard() {

@@ -128,7 +128,7 @@ function canDrop(b: (Piece | null)[][], p: Player, k: Kind, r: number, c: number
   return true;
 }
 
-const spriteOf = (p: Piece) => `./assets/shogi/${p.owner}-${p.kind}${p.promo ? 'p' : ''}.svg`;
+const spriteOf = (p: Piece) => `./assets/shogi-v2/${p.owner}-${p.kind}${p.promo ? 'p' : ''}.svg`;
 
 export const shogi: Game = {
   id: 'shogi', name: '将棋', icon: '将',
@@ -197,7 +197,7 @@ export const shogi: Game = {
     const order = (k: Kind) => HAND_ORDER.indexOf(k);
     return [0, 1].flatMap(p => [...h[p]].sort((a, b) => order(a) - order(b)).map((k, i) => ({
       kind: `${k}#${i}`, label: BASE_LABEL[p][k], owner: p as Player,
-      sprite: `./assets/shogi/${p}-${k}.svg`,
+      sprite: `./assets/shogi-v2/${p}-${k}.svg`,
     })));
   },
   clickHand(s, kind) {

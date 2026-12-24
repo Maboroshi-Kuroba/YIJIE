@@ -31,9 +31,9 @@ const fakeView = (pieces: { id: string; sprite: string }[]) => ({
 
 /* 2. 碎片几何：可复现、18 块、终态有界 */
 {
-  const a = makeShatterPlan('./assets/chess-v2/white-K.svg', 200, 160, 17, 'chess|4|7,4|win1');
-  const b = makeShatterPlan('./assets/chess-v2/white-K.svg', 200, 160, 17, 'chess|4|7,4|win1');
-  const c = makeShatterPlan('./assets/chess-v2/white-K.svg', 200, 160, 17, 'chess|5|7,4|win1');
+  const a = makeShatterPlan('./assets/chess-v3/white-K.svg', 200, 160, 17, 'chess|4|7,4|win1');
+  const b = makeShatterPlan('./assets/chess-v3/white-K.svg', 200, 160, 17, 'chess|4|7,4|win1');
+  const c = makeShatterPlan('./assets/chess-v3/white-K.svg', 200, 160, 17, 'chess|5|7,4|win1');
   assert.deepEqual(a, b, '同一终局重绘时碎片位置必须完全一致');
   assert.notDeepEqual(a, c, '不同终局应给出不同碎裂形态');
   assert.equal(a.shards.length, 18, '9 扇区 × (核心三角 + 外圈梯形)');
@@ -54,8 +54,8 @@ const fakeView = (pieces: { id: string; sprite: string }[]) => ({
 /* 3. 王类识别：只炸输方，逼和/未终局/无王均不炸 */
 {
   const kings = [
-    { id: '7,4', sprite: './assets/chess-v2/white-K.svg' },
-    { id: '0,4', sprite: './assets/chess-v2/black-K.svg' },
+    { id: '7,4', sprite: './assets/chess-v3/white-K.svg' },
+    { id: '0,4', sprite: './assets/chess-v3/black-K.svg' },
   ];
   const v = fakeView(kings);
   const alive = royalTargetOf('chess', fakeState(), v);
@@ -66,13 +66,13 @@ const fakeView = (pieces: { id: string; sprite: string }[]) => ({
 
   const blackWins = royalTargetOf('chess', fakeState({ status: 'win1', moves: 4 }), v);
   assert.ok(blackWins, '黑方将死白方应触发');
-  assert.equal(blackWins!.sprite, './assets/chess-v2/white-K.svg', '炸的是输方白王');
+  assert.equal(blackWins!.sprite, './assets/chess-v3/white-K.svg', '炸的是输方白王');
   assert.equal(blackWins!.r, 17);
   assert.equal(blackWins!.x, 100);
   assert.equal(blackWins!.key, 'chess|4|7,4|win1');
 
   const whiteWins = royalTargetOf('chess', fakeState({ status: 'win0', moves: 4 }), v);
-  assert.equal(whiteWins!.sprite, './assets/chess-v2/black-K.svg', '红/白方胜时炸黑王');
+  assert.equal(whiteWins!.sprite, './assets/chess-v3/black-K.svg', '红/白方胜时炸黑王');
 
   const xiq = fakeView([
     { id: '9,4', sprite: './assets/xiangqi/red-K.svg' },
@@ -126,10 +126,10 @@ const fakeView = (pieces: { id: string; sprite: string }[]) => ({
   step('0,3', '4,7');   // Qd8-h4#
   assert.equal(s.status, 'win1', '黑后 h4 将死白王');
   assert.match(s.message, /将死/);
-  assert.equal(s.data.fallen.sprite, './assets/chess-v2/white-K.svg', '标记输方白王');
+  assert.equal(s.data.fallen.sprite, './assets/chess-v3/white-K.svg', '标记输方白王');
   const t = royalTargetOf('chess', s, chess.view(s));
   assert.ok(t, '渲染层能定位被炸的白王');
-  assert.equal(t!.sprite, './assets/chess-v2/white-K.svg');
+  assert.equal(t!.sprite, './assets/chess-v3/white-K.svg');
   console.log('shatter: real fool\'s mate writes fallen royal ok');
 }
 

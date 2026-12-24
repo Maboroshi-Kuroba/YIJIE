@@ -206,7 +206,7 @@ export const flight: Game = {
       const pid = planeId(p);
       nodes.push({
         id: `plane-${pid}`, x: pos.x + offset, y: pos.y + offsetY,
-        r: 12, sprite: `./assets/flight/${p.owner === 0 ? 'red' : 'blue'}.svg`,
+        r: 14, sprite: `./assets/flight/${p.owner === 0 ? 'red' : 'blue'}.svg`,
         clickable: s.status === 'playing' && p.owner === s.turn && movable.has(pid),
         active: d.last === pid ? 'last' : undefined,
       });

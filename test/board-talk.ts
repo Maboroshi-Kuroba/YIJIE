@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { games } from '../src/games/index';
-import { boardActionEvent, boardTacticEvent, type BoardTalkEvent } from '../src/board-talk';
+import { boardActionEvent, boardTacticEvent, detectBoardTalk } from '../src/board-talk';
 import type { GameState, Player } from '../src/types';
 
 type P = { owner: Player; kind: string; promo?: boolean };
@@ -106,6 +106,73 @@ const st = (board: B, turn: Player, message = '轮到对方走棋', status: Game
     assert.equal(boardActionEvent(g.id, s, s, 1), null, `${g.id} 初始局面应静默`);
     assert.equal(boardTacticEvent(g.id, s, s, 1), null, `${g.id} 初始局面应无战术`);
   }
+}
+
+// 9. 主动/被动严格对应：谁吃谁、谁将谁，事件与棋子名都不能反
+{
+  // AI 是 owner 0。玩家（owner 1）吃掉 AI 的车：AI 必须报 captured + 「车」
+  const before = blank();
+  put(before, 7, 4, 1, 'K'); put(before, 0, 4, 0, 'K');
+  put(before, 4, 4, 0, 'R'); put(before, 4, 1, 1, 'B');
+  const after = clone(before);
+  after[4][1] = null; after[4][4] = { owner: 1, kind: 'B' }; after[4][4] = { owner: 1, kind: 'B' };
+  // 象从 (4,1) 斜吃不了 (4,4)，改用车横吃
+  after[4][1] = { owner: 1, kind: 'R' }; after[4][1] = null; after[4][4] = { owner: 1, kind: 'R' };
+  const d1 = detectBoardTalk('chess', st(before, 1), st(after, 0), 1, 0);
+  assert.deepEqual(d1, { event: 'captured', target: '车' });
+  // 反向：AI 吃玩家的兵，报主动 capture，target 为兵
+  const b2 = clone(before); b2[4][4] = null;
+  const a2 = clone(b2); a2[4][4] = { owner: 0, kind: 'Q' }; a2[4][1] = null;
+  put(b2, 4, 1, 1, 'P'); put(a2, 4, 1, 0, 'Q'); a2[4][4] = null;
+  const d2 = detectBoardTalk('chess', st(b2, 0), st(a2, 1), 0, 0);
+  assert.deepEqual(d2, { event: 'capture', target: '兵' });
+
+  // 玩家将军 AI → checked；AI 将军玩家 → check；同一手不会反向
+  const cb = blank();
+  put(cb, 7, 4, 1, 'K'); put(cb, 0, 4, 0, 'K'); put(cb, 5, 0, 1, 'Q');
+  const ca = clone(cb); ca[5][0] = null; ca[0][3] = { owner: 1, kind: 'Q' };
+  assert.equal(detectBoardTalk('chess', st(cb, 1), st(ca, 0, '将军！'), 1, 0)?.event, 'checked');
+  assert.equal(detectBoardTalk('chess', st(cb, 0), st(ca, 1, '将军！'), 0, 0)?.event, 'check');
+
+  // AI 主动捉双玩家（玩家是 victim）：fork，target 含「车」「后」；玩家捉双 AI：forked
+  const fb = blank();
+  put(fb, 7, 4, 1, 'K'); put(fb, 0, 4, 0, 'K');
+  put(fb, 1, 3, 1, 'R'); put(fb, 1, 5, 1, 'Q'); // 玩家的大子（供 AI 捉）
+  put(fb, 3, 2, 0, 'N');
+  const fa = clone(fb); fa[3][2] = null; fa[3][4] = { owner: 0, kind: 'N' }; // 马到 e5 捉 d7 车与 f7 后
+  // 马在 e5 (row3,col4) 攻击 (row1,col3)=d7 与 (row1,col5)=f7 ✓
+  const dFork = detectBoardTalk('chess', st(fb, 0), st(fa, 1), 0, 0);
+  assert.equal(dFork?.event, 'fork');
+  assert.ok(dFork?.target?.includes('车') && dFork.target.includes('后'), `捉双目标应为车马后类：${dFork?.target}`);
+  assert.equal(detectBoardTalk('chess', st(fb, 0), st(fa, 1), 1, 0), null, '非落子方视角不应把对方主动算成对方被动'); // actor=1 但 next.turn=1 不触发
+  // 玩家马跳 e5 捉 AI 的车后 → AI forked
+  const pb = blank();
+  put(pb, 0, 4, 0, 'K'); put(pb, 7, 4, 1, 'K');
+  put(pb, 1, 3, 0, 'R'); put(pb, 1, 5, 0, 'Q'); put(pb, 4, 2, 1, 'N');
+  const pa = clone(pb); pa[4][2] = null; pa[3][4] = { owner: 1, kind: 'N' };
+  const dForked = detectBoardTalk('chess', st(pb, 1), st(pa, 0), 1, 0);
+  assert.equal(dForked?.event, 'forked');
+  assert.ok(dForked?.target?.includes('车'));
+
+  // 被将死 vs 主动将死，且逼和（draw）不报将死
+  const kb = blank(); put(kb, 7, 4, 0, 'K'); put(kb, 0, 4, 1, 'K');
+  const end = st(kb, 1, '将死！获胜', 'win1');
+  assert.equal(detectBoardTalk('chess', st(kb, 0), end, 1, 0)?.event, 'checkmated'); // win1：AI(0) 被玩家(1)将死
+  assert.equal(detectBoardTalk('chess', st(kb, 1), { ...st(kb, 1), status: 'win0', message: '将死！获胜' }, 0, 0)?.event, 'mate'); // win0：AI(0) 将死玩家(1)
+  assert.equal(detectBoardTalk('chess', st(kb, 0), { ...st(kb, 0), status: 'draw', message: '逼和' }, 0, 0), null);
+}
+
+// 10. 后手翻转：只转坐标，王将 sprite 与 label 朝向不变；自动翻转仅针对后手
+import { flipView, shouldAutoFlip } from '../src/board-flip';
+{
+  const raw = { width: 200, height: 100, nodes: [{ id: 'a', x: 20, y: 30, label: '王将', sprite: './s.svg' }], lines: [{ x1: 10, y1: 10, x2: 90, y2: 80 }] };
+  const f = flipView(raw);
+  assert.deepEqual(f.nodes[0], { id: 'a', x: 180, y: 70, label: '王将', sprite: './s.svg' });
+  assert.deepEqual(f.lines?.[0], { x1: 190, y1: 90, x2: 110, y2: 20 });
+  assert.equal(shouldAutoFlip('shogi', true, 0), true);
+  assert.equal(shouldAutoFlip('shogi', true, 1), false);
+  assert.equal(shouldAutoFlip('shogi', false, 0), false);
+  assert.equal(shouldAutoFlip('gomoku', true, 0), false);
 }
 
 console.log('all board-talk tests passed');

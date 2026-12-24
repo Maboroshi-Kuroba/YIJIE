@@ -1,10 +1,12 @@
 /**
- * 标准扑克牌正面（纯 SVG 矢量），供斗地主与掼蛋共用。
+ * 标准扑克牌正面（纯 SVG 矢量），供斗地主、掼蛋、UNO 辅助与双面酒馆共用。
  *
+ * - 立体烫金浮雕边框（压纹纸面 + 双线金框 + 四角菱花）
  * - 角标：点数 + 小花色；右下角旋转 180°
- * - 中央：2~10 按真实扑克的 pip 摆位；A 一个大花色；J/Q/K 简约宫廷人像；大小王图案
+ * - 中央：2~10 按真实扑克的 pip 摆位；A 一个大花色；J/Q/K 立体宫廷人像（上下镜像）；大小王 3D 王冠图案
  * - gold 模式：花色填充金色渐变 + 发光，用于掼蛋红桃级牌（百搭「金桃」）
- * - mini 模式：简化为中央大花色，适合出牌记录等小尺寸场景
+ * - mini 模式：简化为对应点数个花色，适合出牌记录等小尺寸场景
+ * - suitOnly：只看花色，不画点数（双面酒馆）
  *
  * 牌面坐标系 70×100（宽高比 0.7，与实体扑克一致）。
  */
@@ -84,41 +86,60 @@ const PIPS: Record<number, [number, number][]> = {
   10: [[XL, T], [XR, T], [XL, A], [XR, A], [XM, 45], [XL, C], [XR, C], [XM, 58], [XL, D], [XR, D]],
 };
 
-/** J/Q/K 简约宫廷人像：外框 + 头像剪影 + 头饰 + 两侧菱花。 */
-function courtFigure(rank: number, color: string): string {
+/**
+ * J/Q/K 立体宫廷人像：烫金双线画框 + 3D 王冠/羽毛帽 + 裁绒披肩与勋章，
+ * 下半部按真实扑克 180° 镜像，形成完整对称宫廷牌。
+ */
+function courtFigure(rank: number, color: string, gid: string): string {
   let crown: string;
-  if (rank === 13) { // K：尖顶王冠 + 十字
-    crown = `<path d="M27 35 L29 26 L32 31 L35 23 L38 31 L41 26 L43 35 Z" fill="${GOLD}"/>
-      <rect x="34.2" y="17" width="1.6" height="7" fill="${GOLD}"/><rect x="31.5" y="19.5" width="7" height="1.6" fill="${GOLD}"/>`;
-  } else if (rank === 12) { // Q：圆珠冠
-    crown = `<path d="M27 35 Q35 21 43 35 Z" fill="${GOLD}"/>
-      <circle cx="28" cy="33" r="2.1" fill="${GOLD_LIGHT}"/><circle cx="35" cy="25" r="2.1" fill="${GOLD_LIGHT}"/><circle cx="42" cy="33" r="2.1" fill="${GOLD_LIGHT}"/>`;
-  } else { // J：羽毛帽
-    crown = `<path d="M27 35 L30 27 L38 30 L43 34 L40 36 Z" fill="${GOLD}"/>
-      <path d="M39 29 Q45 21 47 27" fill="none" stroke="${GOLD}" stroke-width="1.6" stroke-linecap="round"/>`;
+  if (rank === 13) { // K：尖顶王冠 + 立体十字
+    crown = `<path d="M27 36 L29 25 L32 31 L35 21 L38 31 L41 25 L43 36 Z" fill="url(#${gid}c)"/>
+      <path d="M35 21 L38 31 L41 25 L43 36 H35 Z" fill="#8a5d16" opacity=".28"/>
+      <rect x="34.3" y="15.5" width="1.5" height="7" fill="#b8860b"/><rect x="31.6" y="17.8" width="7" height="1.5" fill="#b8860b"/>
+      <rect x="33.9" y="15.5" width=".7" height="7" fill="#fff6d2" opacity=".8"/>`;
+  } else if (rank === 12) { // Q：珠冠 + 宝石
+    crown = `<path d="M27 36 Q35 20 43 36 Z" fill="url(#${gid}c)"/>
+      <circle cx="28.4" cy="33" r="2" fill="${GOLD_LIGHT}"/><circle cx="35" cy="24" r="2.1" fill="${GOLD_LIGHT}"/><circle cx="41.6" cy="33" r="2" fill="${GOLD_LIGHT}"/>
+      <path d="M32.6 32 L35 28 L37.4 32 L35 35 Z" fill="${color}" opacity=".8"/>`;
+  } else { // J：翼帽 + 羽饰
+    crown = `<path d="M27 36 L30 26 L38 29 L43 34 L40 37 Z" fill="url(#${gid}c)"/>
+      <path d="M39 29 Q45 20 47 26" fill="none" stroke="url(#${gid}c)" stroke-width="1.7" stroke-linecap="round"/>
+      <circle cx="30" cy="26.5" r="1.3" fill="${GOLD_LIGHT}"/>`;
   }
-  return `<g>
-    <rect x="16" y="23" width="38" height="54" rx="2" fill="#fdfdfb" stroke="${GOLD}" stroke-width="1.2"/>
-    <rect x="18" y="25" width="34" height="50" fill="none" stroke="${GOLD}" stroke-width=".5"/>
-    <circle cx="35" cy="42" r="7.6" fill="${color}"/>
-    <path d="M23 70 Q23 55 35 55 Q47 55 47 70 Z" fill="${color}"/>
-    <path d="M35 49 L31 56 L39 56 Z" fill="${GOLD_LIGHT}"/>
+  const half = `<g>
+    <rect x="15.5" y="22" width="39" height="28" rx="1.6" fill="#fffef9" stroke="url(#${gid}c)" stroke-width="1.1"/>
+    <rect x="17" y="23.5" width="36" height="25" fill="none" stroke="${GOLD}" stroke-width=".45" opacity=".7"/>
+    <path d="M23 50 Q23 39 35 38 Q47 39 47 50 Z" fill="${color}"/>
+    <path d="M27 50 Q28 42 35 41 Q42 42 43 50 Z" fill="${color}" opacity=".7"/>
+    <circle cx="35" cy="33" r="6.4" fill="${color}"/>
+    <path d="M35 39.5 L31.5 44 L38.5 44 Z" fill="${GOLD_LIGHT}"/>
+    <path d="M35 41 L34 44.5 L36 44.5 Z" fill="${GOLD}"/>
     ${crown}
-    <path d="M20 51 L23 54 L20 57 L17 54 Z" fill="${GOLD}"/>
-    <path d="M50 51 L53 54 L50 57 L47 54 Z" fill="${GOLD}"/>
-    <text x="35" y="73.5" font-size="7" text-anchor="middle" fill="${color}" font-family="serif" font-weight="700">${{ 11: 'J', 12: 'Q', 13: 'K' }[rank]}</text>
+    <path d="M19 38 L22 41 L19 44 L16 41 Z M51 38 L54 41 L51 44 L48 41 Z" fill="url(#${gid}c)"/>
+    <text x="35" y="49.4" font-size="5.2" text-anchor="middle" fill="${GOLD_LIGHT}" font-family="serif" font-weight="700">${{ 11: 'J', 12: 'Q', 13: 'K' }[rank]}</text>
+  </g>`;
+  return `<g>${half}<g transform="rotate(180 35 50)">${half}</g>
+    <circle cx="35" cy="50" r="3.2" fill="url(#${gid}c)"/>
+    <path d="M35 48 L36.4 50 L35 52 L33.6 50 Z" fill="${color}"/>
+    <circle cx="20" cy="50" r="1.6" fill="${color}" opacity=".65"/><circle cx="50" cy="50" r="1.6" fill="${color}" opacity=".65"/>
   </g>`;
 }
 
-/** 大小王：王冠 + JOKER 字样 + 星芒。 */
-function jokerFigure(rank: number, color: string): string {
+/** 大小王：立体金冠 + 星芒 + 缎带 + JOKER 字样。 */
+function jokerFigure(rank: number, color: string, gid: string): string {
   const big = rank === 17;
   return `<g>
-    <circle cx="35" cy="48" r="18" fill="none" stroke="${GOLD}" stroke-width="1"/>
-    <path d="M24 35 L27 27 L31 32 L35 24 L39 32 L43 27 L46 35 Z" fill="${GOLD}"/>
-    <text x="35" y="58" font-size="8.5" text-anchor="middle" fill="${color}" font-family="serif" font-weight="700" letter-spacing=".5">JOKER</text>
+    <circle cx="35" cy="48" r="18.5" fill="none" stroke="url(#${gid}c)" stroke-width="1.1"/>
+    <circle cx="35" cy="48" r="15.8" fill="none" stroke="${GOLD}" stroke-width=".45" opacity=".7"/>
+    <path d="M35 30 L36.6 35 L42 36 L37.6 39.4 L38.8 45 L35 42 L31.2 45 L32.4 39.4 L28 36 L33.4 35 Z" fill="${GOLD_LIGHT}" opacity=".9"/>
+    <path d="M24 37 L27 28 L31 33 L35 24 L39 33 L43 28 L46 37 Z" fill="url(#${gid}c)"/>
+    <path d="M35 24 L39 33 L43 28 L46 37 H35 Z" fill="#8a5d16" opacity=".25"/>
+    <circle cx="27" cy="27.5" r="1.4" fill="${GOLD_LIGHT}"/><circle cx="35" cy="23.2" r="1.6" fill="${GOLD_LIGHT}"/><circle cx="43" cy="27.5" r="1.4" fill="${GOLD_LIGHT}"/>
+    <rect x="22" y="50" width="26" height="11" rx="1.5" fill="${color}" opacity=".92"/>
+    <rect x="23" y="51" width="24" height="9" rx="1" fill="none" stroke="${GOLD_LIGHT}" stroke-width=".5"/>
+    <text x="35" y="58" font-size="8" text-anchor="middle" fill="#fffdf4" font-family="serif" font-weight="700" letter-spacing=".4">JOKER</text>
     <text x="35" y="70" font-size="8" text-anchor="middle" fill="${color}" font-family="'DottedSongti',serif" font-weight="700">${big ? '大王' : '小王'}</text>
-    <path d="M35 75 L37 79 L35 83 L33 79 Z" fill="${GOLD}"/>
+    <path d="M35 74 L37 78 L35 82 L33 78 Z" fill="url(#${gid}c)"/>
   </g>`;
 }
 
@@ -148,12 +169,33 @@ export function pokerFace(o: PokerFaceOpts): string {
   const label = joker ? (rank === 17 ? '大' : '小') : (LABEL[rank] ?? String(rank));
   const cornerSuit = joker ? 1 : suit;
 
-  const defs = gold ? `<defs>
+  const defs = `<defs>
     <linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#fff5cf"/><stop offset=".5" stop-color="#f3c84a"/>
       <stop offset="1" stop-color="#b8860b"/>
     </linearGradient>
-  </defs>` : '';
+    <linearGradient id="${gid}c" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3c8"/><stop offset=".42" stop-color="#d9b35f"/>
+      <stop offset=".78" stop-color="#a97a2a"/><stop offset="1" stop-color="#f2d994"/>
+    </linearGradient>
+    <radialGradient id="${gid}p" cx="34%" cy="26%" r="82%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".34"/>
+      <stop offset=".55" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity=".10"/>
+    </radialGradient>
+    <filter id="${gid}g" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>`;
+
+  // 立体烫金压纹边框（仅非 mini 牌，避免小牌细节糊成一片）
+  const frame = o.mini ? '' : `<g pointer-events="none">
+    <rect x="1.4" y="1.4" width="67.2" height="97.2" rx="5" fill="none" stroke="url(#${gid}c)" stroke-width="1.1" opacity=".78"/>
+    <rect x="2.8" y="2.8" width="64.4" height="94.4" rx="4" fill="none" stroke="${GOLD}" stroke-width=".4" opacity=".6"/>
+    <rect x="2" y="2" width="66" height="96" rx="4.5" fill="url(#${gid}p)"/>
+    <path d="M6 10 L6 6 L10 6 M60 6 L64 6 L64 10 M6 90 L6 94 L10 94 M60 94 L64 94 L64 90" fill="none" stroke="url(#${gid}c)" stroke-width=".9" opacity=".8"/>
+  </g>`;
 
   // 角标：标准扑克在「对角两角」显示点数+花色（左上正立 + 右下旋转 180°）。
   // 注意旋转中心必须是 viewBox 中心 (35,50)：若误用 (70,100) 会把右下角标转到画板外，
@@ -170,7 +212,9 @@ export function pokerFace(o: PokerFaceOpts): string {
   // 中央
   let center: string;
   if (joker) {
-    center = jokerFigure(rank, color);
+    center = o.mini
+      ? `<text x="35" y="56" font-size="22" font-weight="700" text-anchor="middle" fill="${color}" font-family="serif">${rank === 17 ? '大' : '小'}</text>`
+      : jokerFigure(rank, color, gid);
   } else if (o.mini) {
     // 小牌同样按点数画出对应数量的花色（如 8 就画 8 个），不再只画一个大花色；
     // J/Q/K 用小字母（宫廷人像在 32×45 下看不清），A 一个大花色。
@@ -185,8 +229,8 @@ export function pokerFace(o: PokerFaceOpts): string {
   } else if (rank === 14) {
     center = pip(35, 50, big ? 44 : 36, suit, false, color);
   } else if (rank >= 11 && rank <= 13) {
-    // 字母/大字牌面：宫廷人像换成大字母 + 花色；经典牌面保留人像。
-    center = face === 'classic' ? courtFigure(rank, color) : letterCenter(rank, suit, color, big);
+    // 经典牌面：立体宫廷人像；字母/大字牌面：大字母 + 花色。
+    center = face === 'classic' ? courtFigure(rank, color, gid) : letterCenter(rank, suit, color, big);
   } else {
     // 内部编码 15 = 牌「2」，摆位表按显示点数 2..10 索引
     const points = PIPS[rank === 15 ? 2 : rank] ?? [];
@@ -195,30 +239,26 @@ export function pokerFace(o: PokerFaceOpts): string {
   }
 
   const glow = gold ? ` filter="url(#${gid}g)"` : '';
-  const glowDef = gold ? `<filter id="${gid}g" x="-40%" y="-40%" width="180%" height="180%">
-    <feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="b"/>
-    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-  </filter>` : '';
 
   // 只看花色的牌（双面酒馆：点数无意义）：角标、中央都只画花色，一点数字也不出现。
   // 四角对角小花色 + 中央大花色，红黑/四色/代码花色照常跟随主题；金桃（万能）仍是金色发光。
   if (o.suitOnly && !joker) {
     const bigSuit = face === 'big' && !o.mini;
-    const cornerSize = o.mini ? 11 : 13 + (bigSuit ? 2 : 0);
-    const centerSize = o.mini ? 36 : bigSuit ? 52 : 46;
-    const cornerPip = pip(11, 15, cornerSize, suit, false, color);
+    const cornerSize = o.mini ? 10 : 11 + (bigSuit ? 2 : 0);
+    const centerSize = o.mini ? 26 : bigSuit ? 34 : 30;
+    const cornerPip = pip(12, 14, cornerSize, suit, false, color);
     return `<div class="dd-card face ${red ? 'red' : 'black'}${gold ? ' gold' : ''} pf-card pf-suit-only${o.mini ? ' mini' : ''}">
-    <svg viewBox="0 0 70 100" preserveAspectRatio="xMidYMid meet">${defs}<g${glow}>
+    <svg viewBox="0 0 70 100" preserveAspectRatio="xMidYMid meet">${defs}<g${glow}>${frame}
       <g>${cornerPip}</g><g transform="rotate(180 35 50)">${cornerPip}</g>
-      ${pip(35, 51, centerSize, suit, false, color)}
-    </g>${glowDef}</svg>
+      ${pip(35, 50, centerSize, suit, false, color)}
+    </g></svg>
     ${o.wildMark ? '<span class="gd-wild">百搭</span>' : ''}
     ${o.levelMark ? '<span class="gd-level">级</span>' : ''}
   </div>`;
   }
 
   return `<div class="dd-card face ${red ? 'red' : 'black'}${gold ? ' gold' : ''} pf-card${o.mini ? ' mini' : ''}">
-    <svg viewBox="0 0 70 100" preserveAspectRatio="xMidYMid meet">${defs}<g${glow}>${corner}${center}</g>${glowDef}</svg>
+    <svg viewBox="0 0 70 100" preserveAspectRatio="xMidYMid meet">${defs}<g${glow}>${frame}${corner}${center}</g></svg>
     ${o.wildMark ? '<span class="gd-wild">百搭</span>' : ''}
     ${o.levelMark ? '<span class="gd-level">级</span>' : ''}
   </div>`;

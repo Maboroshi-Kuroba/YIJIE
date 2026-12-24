@@ -7,7 +7,18 @@
 import type { GameState, Player } from './types';
 import { other } from './types';
 
-export type BoardTalkEvent = 'capture' | 'check' | 'forked' | 'pinned' | 'mate' | 'checkmated';
+export type BoardTalkEvent =
+  | 'capture' | 'captured'
+  | 'check' | 'checked'
+  | 'fork' | 'forked'
+  | 'pin' | 'pinned'
+  | 'mate' | 'checkmated';
+
+export interface BoardTalkDetail {
+  event: BoardTalkEvent;
+  /** 被吃 / 被捉双 / 被牵制的具体棋子中文名（如「车」「马」「炮」）。 */
+  target?: string;
+}
 
 export const CHESS_LIKE = new Set(['chess', 'xiangqi', 'shogi']);
 
@@ -155,75 +166,154 @@ function lastMovedOf(before: Board, after: Board, owner: Player): [number, numbe
   return candidates.length === 1 ? candidates[0] : null;
 }
 
-/** 对手刚落的一手是否新形成「捉双」：同一枚棋子同时攻击我方两枚有价值子。 */
-function newlyForked(gameId: string, before: Board, after: Board, aiSide: Player): boolean {
-  const rc = lastMovedOf(before, after, other(aiSide));
-  if (!rc) return false;
-  const targets = rays(gameId, after, rc[0], rc[1])
-    .map(ray => after[ray.to[0]]?.[ray.to[1]])
-    .filter((p): p is Piece => !!p && p.owner === aiSide && val(gameId, p.kind) >= 200);
-  // 两个 ≥200 的子，且总价值够高，避免两枚低价值子被顺带威胁就报捉双
-  return targets.length >= 2 && targets.reduce((sum, p) => sum + val(gameId, p.kind), 0) >= 500;
+const PIECE_LABEL: Record<string, Record<string, string>> = {
+  chess: { K: '王', Q: '后', R: '车', B: '象', N: '马', P: '兵' },
+  xiangqi: { R: '车', C: '炮', N: '马' },
+  shogi: { R: '飞车', B: '角行', G: '金将', S: '银将', N: '桂马', L: '香车', P: '步兵' },
+};
+
+export function pieceLabel(gameId: string, kind: string, owner: Player = 1): string {
+  if (gameId === 'xiangqi') {
+    if (kind === 'K') return owner === 0 ? '帅' : '将';
+    if (kind === 'P') return owner === 0 ? '兵' : '卒';
+    if (kind === 'B') return owner === 0 ? '相' : '象';
+    if (kind === 'A') return owner === 0 ? '仕' : '士';
+  }
+  return PIECE_LABEL[gameId]?.[kind] ?? '棋子';
 }
 
-/** 对手刚落的一手是否新形成「牵制」：沿滑行线攻击我方一子，其后紧贴更高价值的我方子。 */
-function newlyPinned(gameId: string, before: Board, after: Board, aiSide: Player): boolean {
-  const rc = lastMovedOf(before, after, other(aiSide));
-  if (!rc) return false;
+/** 找出 victim 方在 a→b 之间被吃掉的那类棋子（按子种计数差，移动不落子不会误判）。 */
+function lostPiece(gameId: string, a: Board, b: Board, victim: Player): Piece | null {
+  const keyOf = (p: Piece) => `${p.kind}:${p.promo ? 1 : 0}`;
+  const count = (bd: Board) => {
+    const m = new Map<string, { n: number; p: Piece }>();
+    for (const row of bd) for (const p of row) if (p && p.owner === victim) {
+      const k = keyOf(p);
+      const cur = m.get(k);
+      if (cur) cur.n++; else m.set(k, { n: 1, p });
+    }
+    return m;
+  };
+  const ma = count(a), mb = count(b);
+  let lost: Piece | null = null, bestVal = -1;
+  for (const [k, v] of ma) {
+    const drop = v.n - (mb.get(k)?.n ?? 0);
+    if (drop > 0) {
+      const score = drop * 10000 + val(gameId, v.p.kind);
+      if (score > bestVal) { bestVal = score; lost = v.p; }
+    }
+  }
+  return lost;
+}
+
+/** 刚落子的一方（mover）是否新形成「捉双」：返回被同时攻击的 victim 方有价值子。 */
+function forkVictims(gameId: string, before: Board, after: Board, mover: Player, victim: Player): Piece[] {
+  const rc = lastMovedOf(before, after, mover);
+  if (!rc) return [];
+  const seen = new Set<Piece>();
+  for (const ray of rays(gameId, after, rc[0], rc[1])) {
+    const p = after[ray.to[0]]?.[ray.to[1]];
+    if (p && p.owner === victim && val(gameId, p.kind) >= 200) seen.add(p);
+  }
+  const targets = [...seen].sort((a, b) => val(gameId, b.kind) - val(gameId, a.kind));
+  if (targets.length < 2) return [];
+  return targets.reduce((sum, p) => sum + val(gameId, p.kind), 0) >= 500 ? targets : [];
+}
+
+function forkNameList(gameId: string, targets: Piece[]): string {
+  const names = [...new Set(targets.slice(0, 2).map(p => pieceLabel(gameId, p.kind, p.owner)))];
+  return names.join('、');
+}
+
+/** 刚落子的一方（mover）是否新形成「牵制」：返回被牵制住的 victim 方棋子。 */
+function pinVictim(gameId: string, before: Board, after: Board, mover: Player, victim: Player): Piece | null {
+  const rc = lastMovedOf(before, after, mover);
+  if (!rc) return null;
   const seen = new Set<string>();
   for (const ray of rays(gameId, after, rc[0], rc[1])) {
     if (!ray.dir) continue;
     const key = ray.dir.join(',');
     if (seen.has(key)) continue;
     seen.add(key);
-    // 每个方向只认最近的那个我方子（被牵制候选）
     let y = ray.to[0], x = ray.to[1];
     const first = after[y]?.[x];
-    if (!first || first.owner !== aiSide) continue;
+    if (!first || first.owner !== victim) continue;
     const [dy, dx] = ray.dir;
     y += dy; x += dx;
     while (inBounds(after, y, x) && !after[y][x]) { y += dy; x += dx; }
     const second = after[y]?.[x];
-    if (second && second.owner === aiSide && val(gameId, second.kind) >= val(gameId, first.kind) + 100) return true;
+    if (second && second.owner === victim && val(gameId, second.kind) >= val(gameId, first.kind) + 100) return first;
   }
-  return false;
+  return null;
 }
 
 /**
- * 检测玩家上一手是否对 AI 新形成捉双 / 牵制。
- * prev 为玩家落子前，next 为玩家落子后（轮到 AI）。
+ * 统一战术发言检测（主动/被动严格区分，台词与场面一一对应）。
+ * - actor：刚走完这一方；aiSide：AI 执子的那一方。
+ * - actor === aiSide 只返回 AI 主动事件（capture/check/fork/pin/mate），
+ * - actor !== aiSide 只返回 AI 被动事件（captured/checked/forked/pinned/checkmated）。
  */
+export function detectBoardTalk(gameId: string, prev: GameState, next: GameState, actor: Player, aiSide: Player): BoardTalkDetail | null {
+  // 终局：只有分出胜负的将棋类终局才报将杀 / 被将杀（逼和、非将棋终局不误报）
+  if (next.status !== 'playing') {
+    if (!CHESS_LIKE.has(gameId) || (next.status !== 'win0' && next.status !== 'win1')) return null;
+    if (!/将死|诘|夺得敌方玉|无棋可走|无路可走|将军|王手/.test(next.message)) return null;
+    const winner: Player = next.status === 'win0' ? 0 : 1;
+    return { event: winner === aiSide ? 'mate' : 'checkmated' };
+  }
+
+  if (!CHESS_LIKE.has(gameId)) {
+    if (next.turn === actor) return null;   // 飞行棋连走等额外回合不重复刷
+    const a = boardOf(prev), b = boardOf(next);
+    if (!a || !b) return null;
+    if (actor === aiSide) {
+      return countSide(a, other(aiSide)) > countSide(b, other(aiSide)) ? { event: 'capture', target: '棋子' } : null;
+    }
+    return countSide(a, aiSide) > countSide(b, aiSide) ? { event: 'captured', target: '棋子' } : null;
+  }
+
+  const a = boardOf(prev), b = boardOf(next);
+  if (!a || !b || next.turn === actor) return null;
+
+  if (actor === aiSide) {
+    // AI 主动：将军 > 捉双 > 牵制 > 吃子（全部是 AI 对别人做的）
+    if (/将军|王手/.test(next.message)) return { event: 'check' };
+    const victims = forkVictims(gameId, a, b, aiSide, other(aiSide));
+    if (victims.length) return { event: 'fork', target: forkNameList(gameId, victims) };
+    const pinned = pinVictim(gameId, a, b, aiSide, other(aiSide));
+    if (pinned) return { event: 'pin', target: pieceLabel(gameId, pinned.kind, pinned.owner) };
+    if (countSide(a, other(aiSide)) > countSide(b, other(aiSide))) {
+      const lost = lostPiece(gameId, a, b, other(aiSide));
+      return { event: 'capture', target: lost ? pieceLabel(gameId, lost.kind, lost.owner) : '棋子' };
+    }
+    return null;
+  }
+
+  // 玩家刚落子，AI 处于被动：被将军 > 被吃子 > 被捉双 > 被牵制（全部发生在 AI 自己身上）
+  if (/将军|王手/.test(next.message)) return { event: 'checked' };
+  if (countSide(a, aiSide) > countSide(b, aiSide)) {
+    const lost = lostPiece(gameId, a, b, aiSide);
+    return { event: 'captured', target: lost ? pieceLabel(gameId, lost.kind, lost.owner) : '棋子' };
+  }
+  const victims = forkVictims(gameId, a, b, other(aiSide), aiSide);
+  if (victims.length) return { event: 'forked', target: forkNameList(gameId, victims) };
+  const pinned = pinVictim(gameId, a, b, other(aiSide), aiSide);
+  if (pinned) return { event: 'pinned', target: pieceLabel(gameId, pinned.kind, pinned.owner) };
+  return null;
+}
+
+/** 兼容旧接口：玩家落子后 AI 被捉双 / 被牵制。 */
 export function boardTacticEvent(gameId: string, prev: GameState, next: GameState, aiSide: Player): BoardTalkEvent | null {
   if (!CHESS_LIKE.has(gameId)) return null;
   const a = boardOf(prev), b = boardOf(next);
   if (!a || !b) return null;
-  if (newlyForked(gameId, a, b, aiSide)) return 'forked';
-  if (newlyPinned(gameId, a, b, aiSide)) return 'pinned';
-  return null;
+  const mover = other(aiSide);
+  const victims = forkVictims(gameId, a, b, mover, aiSide);
+  if (victims.length) return 'forked';
+  return pinVictim(gameId, a, b, mover, aiSide) ? 'pinned' : null;
 }
 
-/**
- * 检测 AI 刚走的一手是否触发发言事件。
- * prev 为 AI 落子前，next 为 AI 落子后。
- */
+/** 兼容旧接口：AI 刚走一手后的主动事件（将杀 / 将军 / 捉双 / 牵制 / 吃子）。 */
 export function boardActionEvent(gameId: string, prev: GameState, next: GameState, aiSide: Player): BoardTalkEvent | null {
-  const a = boardOf(prev), b = boardOf(next);
-
-  // 终局：三种将棋类只报「将杀 / 被将杀」，其余棋种静默
-  if (next.status !== 'playing') {
-    if (!CHESS_LIKE.has(gameId)) return null;
-    if (!/将死|夺得敌方玉|无棋可走|将军|王手/.test(next.message)) return null;
-    const winner: Player = next.status === 'win0' ? 0 : 1;
-    return winner === aiSide ? 'mate' : 'checkmated';
-  }
-
-  // 玩家把 AI 将死会直接终局，上面已覆盖；这里只处理 AI 走子后的局面
-  if (next.turn === aiSide) return null;
-
-  // 将军优先于吃子（将军抽子更关键）
-  if (CHESS_LIKE.has(gameId) && /将军|王手/.test(next.message)) return 'check';
-
-  // 吃子：对方棋子数减少（含黑白棋翻子、飞行棋撞机、围棋提子）
-  if (a && b && countSide(a, other(aiSide)) > countSide(b, other(aiSide))) return 'capture';
-  return null;
+  return detectBoardTalk(gameId, prev, next, aiSide, aiSide)?.event ?? null;
 }

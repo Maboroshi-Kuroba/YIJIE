@@ -1,5 +1,5 @@
 import type { Game, GameState, Player } from './types';
-import { RANK as JUNQI_RANK, type PieceKind } from './games/junqi';
+import { RANK as JUNQI_RANK, isCampCell, isHQCell, type PieceKind } from './games/junqi';
 import type { OpponentIntent } from './intent';
 
 /* ---------------- 难度配置 ---------------- */
@@ -117,7 +117,7 @@ export function legalMoves(game: Game, state: GameState): GameState[] {
 
   // 动作型（围棋停一手；终局数子不是「着法」，排除）
   for (const a of game.actions?.(state) ?? []) {
-    if (a.id === 'end') continue;
+    if (a.id === 'end' || a.id === 'redeploy') continue;   // 重摆布阵不是一手棋，不能让 AI 无限重洗
     add(game.action!(state, a.id));
   }
   return out;
@@ -320,18 +320,29 @@ function connect6Eval(s: GameState, side: Player): number {
   return lineEval(board, side, 6, 15, 15, p => p === 0 ? 1 : 2);
 }
 
-/** 军棋翻棋：只评估已翻明的子（暗子信息对双方对等隐藏）。 */
+/** 军旗暗棋：己方棋子全知，敌方已碰撞亮明的按真实子力估值，暗敌子给保守均值。 */
 function junqiEval(s: GameState, side: Player): number {
-  const board = s.data.board as { owner: Player; kind: PieceKind; revealed: boolean }[];
+  const board = s.data.board as ({ owner: Player; kind: PieceKind; revealed: boolean } | null)[];
   let score = 0;
-  for (const p of board) {
-    if (!p || !p.revealed) continue;
+  for (let i = 0; i < board.length; i++) {
+    const p = board[i];
+    if (!p) continue;
+    const mineSide = p.owner === side;
+    const known = mineSide || p.revealed;
+    const r = Math.floor(i / 5), c = i % 5;
     let v: number;
-    if (p.kind === 'flag') v = 5000;           // 军旗被夺即负，权重最高
-    else if (p.kind === 'bomb') v = 260;       // 炸弹可换大子
-    else if (p.kind === 'mine') v = 180;       // 地雷防守价值
-    else v = (JUNQI_RANK[p.kind] ?? 1) * 100;  // 司令 900 .. 工兵 100
-    score += (p.owner === side ? 1 : -1) * v;
+    if (known) {
+      if (p.kind === 'flag') v = 4500;
+      else if (p.kind === 'bomb') v = 280;
+      else if (p.kind === 'mine') v = 170;
+      else if (p.kind === 'engineer') v = 230;   // 工兵挖雷价值高于普通 1 级
+      else v = (JUNQI_RANK[p.kind] ?? 1) * 100; // 司令 900 .. 排长 200
+    } else {
+      // 暗敌子给保守均值；大本营里的暗子更可能是军旗，提高攻击诱惑
+      v = isHQCell(r, c) ? 820 : 330;
+    }
+    if (mineSide && isCampCell(r, c)) v += 25;   // 行营里己方棋子受保护
+    score += (mineSide ? 1 : -1) * v;
   }
   return score;
 }

@@ -84,7 +84,8 @@ const game = await js(`(() => ({
   cards: document.querySelectorAll('.tv-card-slot').length,
   seats: document.querySelectorAll('.tv-seat').length,
   figure3d: [...document.querySelectorAll('.ai-3d-canvas:not(.persona-3d-canvas)')].filter(c => c.width > 20 && c.height > 20).length,
-  persona3d: [...document.querySelectorAll('.persona-3d-canvas')].filter(c => c.width > 20 && c.height > 20).length,
+  persona3d: [...document.querySelectorAll('.persona-3d-canvas')].filter(c => c.width > 20 && c.height > 20 && c.closest('.persona-card')?.style.display !== 'none' && !c.closest('.persona-card')?.hidden).length,
+  quoteCardOnly: !!document.querySelector('#persona-card.card-quote-only'),
   img3d: document.querySelectorAll('img[src*="ai-3d"]').length,
   bgImgOk: [...document.querySelectorAll('.tv-fan-card img')].every(i => i.complete && i.naturalWidth > 0),
 }))()`);
@@ -101,7 +102,7 @@ ws.close();
 spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F']);
 const ok = info.title.startsWith('YIJIE') && info.versionText === `v${PKG_VERSION}` && info.desktopVersion === PKG_VERSION
   && info.cards >= 19 && info.homeVisible && info.tavernCard && info.brandIcon
-  && game.tvTable && game.cards === 5 && game.seats === 3 && game.figure3d >= 3 && game.persona3d >= 1 && game.img3d === 0 && game.bgImgOk
+  && game.tvTable && game.cards === 5 && game.seats === 3 && game.figure3d >= 3 && game.persona3d === 0 && game.quoteCardOnly && game.img3d === 0 && game.bgImgOk
   && errors.length === 0;
 console.log(ok ? 'PACK VERIFY: PASS' : 'PACK VERIFY: FAIL');
 process.exit(ok ? 0 : 1);

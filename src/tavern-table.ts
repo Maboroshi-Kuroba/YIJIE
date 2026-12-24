@@ -1,12 +1,16 @@
-/** 双面酒馆专用牌桌：主题花色、四人弹药、摊牌开牌与名次结算。 */
+/** 双面酒馆专用牌桌：主题花色、四人弹药、摊牌开牌与名次结算（全量中英日 i18n）。 */
 import type { GameState } from './types';
 import { pokerFace } from './poker-face';
 import { backImage } from './theme';
 import { aiFigureHtml, turnRingHtml, seatAngle } from './table-scene';
 import type { TavernData, TCard } from './games/tavern';
-import { SUITS, SUIT_NAME, isWild, seatName, mustChallenge } from './games/tavern';
+import { SUITS, isWild, mustChallenge } from './games/tavern';
+import { t, trDynamic } from './i18n';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+const seatLabel = (seat: number) => (seat === 0 ? t('tav.you') : t(`tav.seat${seat}`));
+const suitLabel = (idx: number) => t(`tav.suit${idx}`);
 
 function face(c: TCard, mini = false): string {
   // 双面酒馆只看花色（主题花色 / 方片万能），点数没有作用，牌面只画花色不画点数
@@ -16,8 +20,8 @@ function face(c: TCard, mini = false): string {
 function ammoView(d: TavernData, seat: number): string {
   const left = d.ammo[seat].length;
   // 只公开剩余发数：哪发是空弹对自己和对手都保密
-  const who = seat === 0 ? '你' : seatName(seat);
-  return `<span class="tv-ammo" title="${who}剩 ${left} 发（空实未知）">${Array.from({ length: 3 }, (_, i) =>
+  const who = seatLabel(seat);
+  return `<span class="tv-ammo" title="${esc(t('tav.ammoTitle', { who, n: left }))}">${Array.from({ length: 3 }, (_, i) =>
     `<i class="${i < left ? 'unknown' : 'used'}"></i>`).join('')}</span>`;
 }
 
@@ -35,13 +39,14 @@ function seatView(d: TavernData, seat: number): string {
   const figure = isImpostor
     ? `<div class="ai-figure tv-impostor${d.current === seat && !out ? ' active' : ''}${out ? ' out' : ''}" data-seat="${seat}" data-game="tavern"></div>`
     : aiFigureHtml(seat, { active: d.current === seat && !out, out, gameId: guest });
-  const name = isImpostor ? `${esc(seatName(seat))}<span class="tv-impostor-tag">双面人</span>` : esc(seatName(seat));
+  const baseName = esc(seatLabel(seat));
+  const name = isImpostor ? `${baseName}<span class="tv-impostor-tag">${esc(t('tav.impostor'))}</span>` : baseName;
   return `<div class="tv-seat tv-${pos}${d.current === seat && !out ? ' active' : ''}${out ? ' out' : ''}">
-    <div class="dd-avatar">${figure}${out ? '<span class="tv-out-tag">淘汰</span>' : ''}</div>
-    <div class="dd-seat-name">${name} <span class="dd-count">${d.hands[seat].length} 张</span></div>
+    <div class="dd-avatar">${figure}${out ? `<span class="tv-out-tag">${esc(t('tav.out'))}</span>` : ''}</div>
+    <div class="dd-seat-name">${name} <span class="dd-count">${esc(t('tav.cards', { n: d.hands[seat].length }))}</span></div>
     ${ammoView(d, seat)}
     <div class="tv-fan">${Array.from({ length: Math.min(d.hands[seat].length, 5) }, (_, i) =>
-      `<span class="tv-fan-card" style="--i:${i}"><span class="dd-card back"><img src="${backImage()}" alt="牌背"></span></span>`).join('')}</div>
+      `<span class="tv-fan-card" style="--i:${i}"><span class="dd-card back"><img src="${backImage()}" alt="${esc(t('tav.cardBack'))}"></span></span>`).join('')}</div>
   </div>`;
 }
 
@@ -58,12 +63,13 @@ export function renderTavernTable(container: HTMLElement, s: GameState, handlers
   const order = d.selected.map((idx, i) => `<span class="tv-pick"><b>${i + 1}</b>${face(d.hands[0][idx])}</span>`).join('');
   // 整副牌 13×3 + 方片 7 = 46 张；每局发出 5 张/家，并从牌堆翻开 1 张定主题，余下留在牌堆
   const drawLeft = Math.max(0, 46 - d.hands.reduce((a, h) => a + h.length, 0) - 1);
+  const backAlt = esc(t('tav.cardBack'));
 
   container.innerHTML = `
     <div class="tv-bar">
-      <span class="tv-theme">本局主题 <b style="color:${d.theme === 1 ? '#ff8a8a' : '#f4e7c4'}">${SUITS[d.theme]} ${SUIT_NAME[d.theme]}</b></span>
-      <span class="tv-note">只看花色，点数无影响 · 方片 ♦ 万能（牌堆里更少）· 逆时针每人出 1~3 张 · 可开上家的牌赌一枪</span>
-      <span class="tv-remain">场上 ${d.alive.filter(Boolean).length} 人</span>
+      <span class="tv-theme">${esc(t('tav.theme'))} <b style="color:${d.theme === 1 ? '#ff8a8a' : '#f4e7c4'}">${SUITS[d.theme]} ${esc(suitLabel(d.theme))}</b></span>
+      <span class="tv-note">${esc(t('tav.note'))}</span>
+      <span class="tv-remain">${esc(t('tav.alive', { n: d.alive.filter(Boolean).length }))}</span>
     </div>
     <div class="tv-table">
       ${turnRingHtml(d.current, 4)}
@@ -72,26 +78,26 @@ export function renderTavernTable(container: HTMLElement, s: GameState, handlers
         <div class="tv-cell tv-cell-left">${seatView(d, 1)}</div>
         <div class="tv-cell tv-cell-center">
           <div class="tv-center">
-            <div class="tv-deck" title="剩余牌堆 ${drawLeft} 张">
-              <span class="tv-deck-card"><span class="dd-card back"><img src="${backImage()}" alt="牌背"></span></span>
+            <div class="tv-deck" title="${esc(t('tav.deckTitle', { n: drawLeft }))}">
+              <span class="tv-deck-card"><span class="dd-card back"><img src="${backImage()}" alt="${backAlt}"></span></span>
               <span class="tv-deck-count">${drawLeft}</span>
             </div>
-            <div class="dd-status-line">${esc(s.message)}</div>
+            ${!last || !/^(.+?) 出了 \d+ 张牌(｜全员无牌，重新发牌)?$/.test(s.message) ? `<div class="dd-status-line">${esc(trDynamic(s.message))}</div>` : ''}
             ${last ? (() => {
               // 出牌从出牌者座位前「打」到桌面中央：起点按座位方向偏出去
               const a = seatAngle(last.seat, 4) * Math.PI / 180;
               const fx = (Math.cos(a) * 230).toFixed(0), fy = (Math.sin(a) * 165).toFixed(0);
-              return `<div class="tv-last-label">${esc(seatName(last.seat))} 刚出 ${last.cards.length} 张</div>
+              return `<div class="tv-last-label">${esc(t('tav.justPlayed', { who: seatLabel(last.seat), n: last.cards.length }))}</div>
               <div class="tv-last-cards">${last.cards.map((_, i) =>
-                `<span class="tv-pile-card" style="--i:${i};--cr:${(last.seat * 7 + i * 11) % 15 - 7}deg;--cx:${(i * 9 + last.seat * 3) % 13 - 6}px;--fx:${fx}px;--fy:${fy}px"><span class="dd-card back"><img src="${backImage()}" alt="牌背"></span></span>`).join('')}</div>`;
-            })() : '<div class="tv-last-empty">等待出牌</div>'}
+                `<span class="tv-pile-card" style="--i:${i};--cr:${(last.seat * 3 + i * 5) % 5 - 2}deg;--cx:${(i * 4 + last.seat) % 7 - 3}px;--fx:${fx}px;--fy:${fy}px"><span class="dd-card back"><img src="${backImage()}" alt="${backAlt}"></span></span>`).join('')}</div>`;
+            })() : `<div class="tv-last-empty">${esc(t('tav.waitPlay'))}</div>`}
           </div>
         </div>
         <div class="tv-cell tv-cell-right">${seatView(d, 3)}</div>
       </div>
       <div class="tv-me">
-        <div class="dd-me-info"><div class="dd-avatar"><span>你</span></div>
-          <div class="dd-seat-name">你的手牌 <span class="dd-count">${d.hands[0].length} 张</span></div>${ammoView(d, 0)}</div>
+        <div class="dd-me-info"><div class="dd-avatar"><span>${esc(t('tav.you'))}</span></div>
+          <div class="dd-seat-name">${esc(t('tav.myHand'))} <span class="dd-count">${esc(t('tav.cards', { n: d.hands[0].length }))}</span></div>${ammoView(d, 0)}</div>
         <div class="tv-hand">${d.hands[0].map((c, i) => {
           const orderIdx = d.selected.indexOf(i);
           return `<button type="button" class="tv-card-slot${orderIdx >= 0 ? ' selected' : ''}${playable ? ' interactive' : ''}" data-idx="${i}"
@@ -99,29 +105,29 @@ export function renderTavernTable(container: HTMLElement, s: GameState, handlers
         }).join('')}</div>
       </div>
     </div>
-    ${playable && order ? `<div class="tv-picks"><span>待出：</span>${order}</div>` : ''}
+    ${playable && order ? `<div class="tv-picks"><span>${esc(t('tav.pending'))}</span>${order}</div>` : ''}
     <div class="dd-actions"><div class="dd-action-row">
-      ${d.phase === 'over' ? `<span class="tv-result">${esc(s.message)}</span>
-           <button class="dd-btn primary" data-action="next">再来一局</button>`
-        : d.phase === 'reveal' ? '<button class="dd-btn primary" data-action="next">下一局</button>'
-        : forced ? `<span class="tv-forced">场上只剩你有牌 · 必须开牌</span>
-           <button class="dd-btn primary" data-action="challenge">开牌（赌一枪）</button>`
-        : `<button class="dd-btn primary" data-action="play" ${d.selected.length && d.selected.length <= 3 ? '' : 'disabled'}>出牌</button>
-           <button class="dd-btn" data-action="challenge" ${last && last.seat !== 0 ? '' : 'disabled'}>开牌（赌一枪）</button>
-           <button class="dd-btn ghost" data-action="clear">取消</button>`}
+      ${d.phase === 'over' ? `<span class="tv-result">${esc(trDynamic(s.message))}</span>
+           <button class="dd-btn primary" data-action="next">${esc(t('tav.playAgain'))}</button>`
+        : d.phase === 'reveal' ? `<button class="dd-btn primary" data-action="next">${esc(t('tav.nextRound'))}</button>`
+        : forced ? `<span class="tv-forced">${esc(t('tav.forced'))}</span>
+           <button class="dd-btn primary" data-action="challenge">${esc(t('tav.challengeBet'))}</button>`
+        : `<button class="dd-btn primary" data-action="play" ${d.selected.length && d.selected.length <= 3 ? '' : 'disabled'}>${esc(t('tav.play'))}</button>
+           <button class="dd-btn" data-action="challenge" ${last && last.seat !== 0 ? '' : 'disabled'}>${esc(t('tav.challengeBet'))}</button>
+           <button class="dd-btn ghost" data-action="clear">${esc(t('tav.cancel'))}</button>`}
     </div></div>
     ${reveal && !d.revealDismissed ? `<div class="tv-reveal"><div class="tv-reveal-card">
-      <button class="tv-reveal-close" data-action="dismiss" aria-label="关闭开牌结果">×</button>
+      <button class="tv-reveal-close" data-action="dismiss" aria-label="${esc(t('tav.closeAria'))}">×</button>
       <div class="tv-reveal-title">${d.phase === 'over'
-        ? `游戏结束 · ${esc(seatName(d.winner))} 幸存`
-        : reveal.ok ? '开牌成功 · 上家受罚' : '开牌失败 · 自己受罚'}</div>
+        ? esc(t('tav.endSurvive', { who: seatLabel(d.winner) }))
+        : reveal.ok ? esc(t('tav.revealWin')) : esc(t('tav.revealLose'))}</div>
       <div class="tv-reveal-cards">${reveal.cards.map(c => face(c, true)).join('')}</div>
-      <div class="tv-reveal-detail">${reveal.cards.map(c => SUITS[c.suit]).join(' ')}｜主题 ${SUITS[d.theme]}</div>
-      <div class="tv-shot ${reveal.live ? 'safe' : 'hit'}">${reveal.live ? '空弹 · 存活' : '实弹 · 淘汰！'}</div>
-      ${d.phase === 'over' ? `<div class="tv-reveal-final">${esc(s.message)}</div>` : ''}
+      <div class="tv-reveal-detail">${reveal.cards.map(c => SUITS[c.suit]).join(' ')}｜${esc(t('tav.themeShort', { suit: `${SUITS[d.theme]} ${suitLabel(d.theme)}` }))}</div>
+      <div class="tv-shot ${reveal.live ? 'safe' : 'hit'}">${esc(t(reveal.live ? 'tav.blankSurvive' : 'tav.liveHit'))}</div>
+      ${d.phase === 'over' ? `<div class="tv-reveal-final">${esc(trDynamic(s.message))}</div>` : ''}
       <div class="tv-reveal-actions">
-        <button class="dd-btn ghost" data-action="dismiss">${d.phase === 'over' ? '看最后牌桌' : '关闭看牌桌'}</button>
-        <button class="dd-btn primary" data-action="next">${d.phase === 'over' ? '再来一局' : '下一局'}</button>
+        <button class="dd-btn ghost" data-action="dismiss">${esc(t(d.phase === 'over' ? 'tav.viewTable' : 'tav.closeTable'))}</button>
+        <button class="dd-btn primary" data-action="next">${esc(t(d.phase === 'over' ? 'tav.playAgain' : 'tav.nextRound'))}</button>
       </div>
     </div></div>` : ''}
   `;

@@ -47,8 +47,13 @@ const ZH: Dict = {
   'stage.aiSide': 'AI 执',
   'stage.second': '后手',
   'stage.first': '先手',
+  'stage.flipBoard': '翻转棋盘',
+  'stage.flipTitle': '翻转棋盘，让自己一方在下方',
+  'stage.viewTitle': '切换 3D / 2.5D / 2D 视角',
+  'stage.viewPrefix': '视角：',
   'stage.aiHint': '选择难度后即可与电脑对弈',
   'stage.aiThinking': 'AI 正在思考…',
+  'stage.dealSkip': '点击任意处跳过',
 
   'rules.title': '规则速查',
   'record.title': '棋谱',
@@ -80,6 +85,10 @@ const ZH: Dict = {
   'im.restart': '重新开始',
   'im.undo': '悔棋',
   'im.ai': '人机对弈',
+  'im.sideSecond': 'AI 执后手',
+  'im.sideFirst': 'AI 执先手',
+  'im.flip': '翻转棋盘',
+  'im.flipped': '已翻转棋盘（点按恢复）',
   'im.voice': 'AI 配音',
   'im.theme': '自定义主题',
   'im.language': '语言 / Language / 言語',
@@ -87,6 +96,43 @@ const ZH: Dict = {
   'im.redeal': '换一手牌',
   'im.suit': '玩花色开关',
   'im.expand': '展开游戏规则与工具',
+
+  'tav.theme': '本局主题',
+  'tav.note': '只看花色，点数无影响 · 方片 ♦ 万能（牌堆里更少）· 逆时针每人出 1~3 张 · 可开上家的牌赌一枪',
+  'tav.alive': '场上 {n} 人',
+  'tav.you': '你',
+  'tav.seat1': '西家',
+  'tav.seat2': '对家',
+  'tav.seat3': '东家',
+  'tav.impostor': '双面人',
+  'tav.out': '淘汰',
+  'tav.cards': '{n} 张',
+  'tav.ammoTitle': '{who}剩 {n} 发（空实未知）',
+  'tav.deckTitle': '剩余牌堆 {n} 张',
+  'tav.cardBack': '牌背',
+  'tav.justPlayed': '{who} 刚出 {n} 张',
+  'tav.waitPlay': '等待出牌',
+  'tav.myHand': '你的手牌',
+  'tav.pending': '待出：',
+  'tav.playAgain': '再来一局',
+  'tav.nextRound': '下一局',
+  'tav.forced': '场上只剩你有牌 · 必须开牌',
+  'tav.challengeBet': '开牌（赌一枪）',
+  'tav.play': '出牌',
+  'tav.cancel': '取消',
+  'tav.closeAria': '关闭开牌结果',
+  'tav.endSurvive': '游戏结束 · {who} 幸存',
+  'tav.revealWin': '开牌成功 · 上家受罚',
+  'tav.revealLose': '开牌失败 · 自己受罚',
+  'tav.themeShort': '主题 {suit}',
+  'tav.blankSurvive': '空弹 · 存活',
+  'tav.liveHit': '实弹 · 淘汰！',
+  'tav.viewTable': '看最后牌桌',
+  'tav.closeTable': '关闭看牌桌',
+  'tav.suit0': '黑桃',
+  'tav.suit1': '红心',
+  'tav.suit2': '梅花',
+  'tav.suit3': '方片',
 
   'upd.title': '软件更新',
   'upd.close': '关闭',
@@ -174,8 +220,13 @@ const EN: Dict = {
   'stage.aiSide': 'AI plays',
   'stage.second': 'Second',
   'stage.first': 'First',
+  'stage.flipBoard': 'Flip Board',
+  'stage.flipTitle': 'Flip the board so your side is at the bottom',
+  'stage.viewTitle': 'Switch 3D / 2.5D / 2D view',
+  'stage.viewPrefix': 'View: ',
   'stage.aiHint': 'Pick a level to play against the computer',
   'stage.aiThinking': 'AI is thinking…',
+  'stage.dealSkip': 'Tap anywhere to skip',
 
   'rules.title': 'Quick rules',
   'record.title': 'Moves',
@@ -207,6 +258,10 @@ const EN: Dict = {
   'im.restart': 'Restart',
   'im.undo': 'Undo',
   'im.ai': 'Play vs AI',
+  'im.sideSecond': 'AI plays second',
+  'im.sideFirst': 'AI plays first',
+  'im.flip': 'Flip board',
+  'im.flipped': 'Board flipped (tap to restore)',
   'im.voice': 'AI voice',
   'im.theme': 'Custom theme',
   'im.language': 'Language / 中文 / 日本語',
@@ -214,6 +269,43 @@ const EN: Dict = {
   'im.redeal': 'Redeal',
   'im.suit': 'Suit play toggle',
   'im.expand': 'Open game tools',
+
+  'tav.theme': 'Theme Suit',
+  'tav.note': 'Suits only, ranks ignored · ♦ Diamonds are wild (rarer) · Counter-clockwise, play 1–3 cards · Call the previous play',
+  'tav.alive': '{n} players left',
+  'tav.you': 'You',
+  'tav.seat1': 'West',
+  'tav.seat2': 'Across',
+  'tav.seat3': 'East',
+  'tav.impostor': 'Two-Face',
+  'tav.out': 'Out',
+  'tav.cards': '{n} cards',
+  'tav.ammoTitle': '{who}: {n} pulls left (blank/live unknown)',
+  'tav.deckTitle': '{n} cards left in deck',
+  'tav.cardBack': 'Card back',
+  'tav.justPlayed': '{who} played {n}',
+  'tav.waitPlay': 'Waiting for play',
+  'tav.myHand': 'Your Hand',
+  'tav.pending': 'Selected: ',
+  'tav.playAgain': 'Play Again',
+  'tav.nextRound': 'Next Round',
+  'tav.forced': 'Only you have cards left · You must reveal',
+  'tav.challengeBet': 'Reveal (Risk a Shot)',
+  'tav.play': 'Play',
+  'tav.cancel': 'Cancel',
+  'tav.closeAria': 'Close reveal result',
+  'tav.endSurvive': 'Game Over · {who} survived',
+  'tav.revealWin': 'Reveal Succeeded · Previous player punished',
+  'tav.revealLose': 'Reveal Failed · You are punished',
+  'tav.themeShort': 'Theme {suit}',
+  'tav.blankSurvive': 'Blank · Survived',
+  'tav.liveHit': 'Live Round · Eliminated!',
+  'tav.viewTable': 'View Final Table',
+  'tav.closeTable': 'Close & View Table',
+  'tav.suit0': 'Spades',
+  'tav.suit1': 'Hearts',
+  'tav.suit2': 'Clubs',
+  'tav.suit3': 'Diamonds',
 
   'upd.title': 'Software update',
   'upd.close': 'Close',
@@ -301,8 +393,13 @@ const JA: Dict = {
   'stage.aiSide': 'AI の手番',
   'stage.second': '後手',
   'stage.first': '先手',
+  'stage.flipBoard': '盤を反転',
+  'stage.flipTitle': '自分の陣地が下に来るように盤を反転します',
+  'stage.viewTitle': '3D / 2.5D / 2D 視点を切り替え',
+  'stage.viewPrefix': '視点：',
   'stage.aiHint': '難易度を選ぶとコンピュータと対戦できます',
   'stage.aiThinking': 'AI が考えています…',
+  'stage.dealSkip': 'タップでスキップ',
 
   'rules.title': 'ルール早見表',
   'record.title': '棋譜',
@@ -334,6 +431,10 @@ const JA: Dict = {
   'im.restart': 'やり直す',
   'im.undo': '一手戻す',
   'im.ai': 'AI 対戦',
+  'im.sideSecond': 'AI は後手',
+  'im.sideFirst': 'AI は先手',
+  'im.flip': '盤を反転',
+  'im.flipped': '反転中（タップで戻す）',
   'im.voice': 'AI 音声',
   'im.theme': 'カスタムテーマ',
   'im.language': '言語 / 中文 / English',
@@ -341,6 +442,43 @@ const JA: Dict = {
   'im.redeal': '配り直す',
   'im.suit': 'スート遊び',
   'im.expand': 'ツールを開く',
+
+  'tav.theme': 'テーマスート',
+  'tav.note': 'スートのみ・点数無視 · ♦ ダイヤは万能（枚数少）· 反時計回りに 1〜3 枚 · 前家を開牌できる',
+  'tav.alive': '残り {n} 人',
+  'tav.you': 'あなた',
+  'tav.seat1': '西家',
+  'tav.seat2': '対面',
+  'tav.seat3': '東家',
+  'tav.impostor': 'ダブルフェイス',
+  'tav.out': '脱落',
+  'tav.cards': '{n} 枚',
+  'tav.ammoTitle': '{who}：残り {n} 発（空実不明）',
+  'tav.deckTitle': '山札残り {n} 枚',
+  'tav.cardBack': '裏面',
+  'tav.justPlayed': '{who}が {n} 枚出した',
+  'tav.waitPlay': '手番待ち',
+  'tav.myHand': 'あなたの手札',
+  'tav.pending': '選択中：',
+  'tav.playAgain': 'もう一局',
+  'tav.nextRound': '次の局',
+  'tav.forced': '手札が残っているのはあなただけ · 必ず開牌',
+  'tav.challengeBet': '開牌（一発勝負）',
+  'tav.play': '出す',
+  'tav.cancel': 'キャンセル',
+  'tav.closeAria': '開牌結果を閉じる',
+  'tav.endSurvive': '終了 · {who} の勝ち残り',
+  'tav.revealWin': '開牌成功 · 前家が罰せられる',
+  'tav.revealLose': '開牌失敗 · 自分が罰せられる',
+  'tav.themeShort': 'テーマ {suit}',
+  'tav.blankSurvive': '空弾 · 生存',
+  'tav.liveHit': '実弾 · 脱落！',
+  'tav.viewTable': '最終盤面を見る',
+  'tav.closeTable': '閉じて盤面を見る',
+  'tav.suit0': 'スペード',
+  'tav.suit1': 'ハート',
+  'tav.suit2': 'クラブ',
+  'tav.suit3': 'ダイヤ',
 
   'upd.title': 'ソフトウェア更新',
   'upd.close': '閉じる',
@@ -477,11 +615,53 @@ export function gameText(id: string): { name?: string; desc?: string; rules?: st
   return (GAME_TEXT[id] as any)?.[current] ?? {};
 }
 
-/** 动态状态/按钮文案：命中短语表则翻译，否则对「前缀：」结构只翻译前缀。 */
+/** 酒馆等动态中文战报整句翻译（座位名、花色名与牌数都按当前语言对应）。 */
+function tavernDynamic(text: string): string | null {
+  const en = current === 'en';
+  const whoMap = (w: string) => en
+    ? ({ '你': 'You', '西家': 'West', '对家': 'Across', '东家': 'East' } as Record<string, string>)[w] ?? w
+    : ({ '你': 'あなた', '西家': '西家', '对家': '対面', '东家': '東家' } as Record<string, string>)[w] ?? w;
+  const suitTrans = (name: string) => {
+    const idx = ['黑桃', '红心', '梅花', '方片'].indexOf(name);
+    return idx >= 0 ? t(`tav.suit${idx}`) : name;
+  };
+  let prefix = '';
+  let s = text;
+  if (s.startsWith('再来一局｜')) {
+    prefix = `${t('tav.playAgain')} · `;
+    s = s.slice(5);
+  }
+  let m = s.match(/^开局：(.+?)先手，主题 (\S) (\S+)，方片是万能牌$/);
+  if (m) return `${prefix}${en ? `Start: ${whoMap(m[1])} first · Theme ${m[2]} ${suitTrans(m[3])} · Diamonds wild` : `開始：${whoMap(m[1])}が先手 · テーマ ${m[2]} ${suitTrans(m[3])} · ダイヤはワイルド`}`;
+  m = s.match(/^新一局：主题 (\S) (\S+)，方片是万能牌$/);
+  if (m) return en ? `New round · Theme ${m[1]} ${suitTrans(m[2])} · Diamonds wild` : `新ラウンド · テーマ ${m[1]} ${suitTrans(m[2])} · ダイヤはワイルド`;
+  m = s.match(/^(.+?) 出了 (\d+) 张牌｜全员无牌，重新发牌$/);
+  if (m) return en ? `${whoMap(m[1])} played ${m[2]} · All hands empty, redealing` : `${whoMap(m[1])}が ${m[2]} 枚出し · 全員の手札が尽きたため再配り`;
+  m = s.match(/^(.+?) 出了 (\d+) 张牌$/);
+  if (m) return en ? `${whoMap(m[1])} played ${m[2]} cards` : `${whoMap(m[1])}が ${m[2]} 枚出した`;
+  m = s.match(/^开牌(成功|失败)，(.+?) (是空弹，逃过一劫|中实弹，淘汰)｜(.+?)幸存，你第 (\d+) 名$/);
+  if (m) {
+    const ok = m[1] === '成功' ? (en ? 'succeeded' : '成功') : (en ? 'failed' : '失敗');
+    const shot = m[3].includes('空弹') ? (en ? 'blank, survived' : '空弾で生存') : (en ? 'live round, eliminated' : '実弾で脱落');
+    return en ? `Reveal ${ok}: ${whoMap(m[2])} — ${shot} ｜ ${whoMap(m[4])} survived · You placed #${m[5]}`
+      : `開牌${ok}：${whoMap(m[2])}（${shot}）｜${whoMap(m[4])}が勝ち残り、あなたは ${m[5]} 位`;
+  }
+  m = s.match(/^开牌(成功|失败)：(.+?) (空弹，存活|实弹，淘汰！)｜摊牌结果已公开$/);
+  if (m) {
+    const ok = m[1] === '成功' ? (en ? 'succeeded' : '成功') : (en ? 'failed' : '失敗');
+    const shot = m[3].startsWith('空弹') ? (en ? 'blank, survived' : '空弾・生存') : (en ? 'live round, eliminated!' : '実弾・脱落！');
+    return en ? `Reveal ${ok}: ${whoMap(m[2])} — ${shot} (cards revealed)` : `開牌${ok}：${whoMap(m[2])}（${shot}）｜公開済み`;
+  }
+  return null;
+}
+
+/** 动态状态/按钮文案：命中短语表或整句规则则翻译，否则对「前缀：」结构只翻译前缀。 */
 export function trDynamic(s: string | undefined | null): string {
   if (!s || current === 'zh') return s ?? '';
   const text = String(s).trim();
   if (PHRASES[text]?.[current]) return PHRASES[text][current]!;
+  const tv = tavernDynamic(text);
+  if (tv) return tv;
   const m = text.match(/^([^：:]{1,12})[：:]\s*(.*)$/);
   if (m && PHRASES[m[1]]?.[current]) return `${PHRASES[m[1]][current]}: ${m[2]}`;
   return text;

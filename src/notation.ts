@@ -21,6 +21,7 @@ const SIDE: Record<string, [string, string]> = {
   checkers: ['红', '白'],
   animal: ['红方', '蓝方'],
   flight: ['红方', '蓝方'],
+  junqi: ['红方', '蓝方'],
 };
 
 const sideName = (game: GameState, id: string, turn: 0 | 1) =>
@@ -28,7 +29,9 @@ const sideName = (game: GameState, id: string, turn: 0 | 1) =>
 
 /** 从 sprite 路径取出棋子名，常见颜色/英文转中文。 */
 const NAME: Record<string, string> = {
-  mine: '雷', flag: '旗',
+  mine: '地雷', flag: '军旗',
+  commander: '司令', general: '军长', division: '师长', brigade: '旅长', regiment: '团长',
+  battalion: '营长', company: '连长', platoon: '排长', engineer: '工兵', bomb: '炸弹',
 };
 function pieceName(sprite: string): string {
   const file = sprite.split('/').pop()!.replace(/\.svg$/, '');

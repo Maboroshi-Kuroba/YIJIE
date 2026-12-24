@@ -9,7 +9,7 @@ const LABEL: Record<Player, Record<Kind, string>> = {
   0: { K: '帅', A: '仕', B: '相', N: '马', R: '车', C: '炮', P: '兵' },
   1: { K: '将', A: '士', B: '象', N: '马', R: '车', C: '炮', P: '卒' },
 };
-const spriteOf = (p: Piece) => `./assets/xiangqi/${p.owner === 0 ? 'red' : 'black'}-${p.kind}.svg`;
+const spriteOf = (p: Piece) => `./assets/xiangqi-v2/${p.owner === 0 ? 'red' : 'black'}-${p.kind}.svg`;
 const inBoard = (r: number, c: number) => r >= 0 && r < 10 && c >= 0 && c < 9;
 const inPalace = (r: number, c: number, p: Player) => c >= 3 && c <= 5 && (p === 0 ? r >= 7 : r <= 2);
 const ownSide = (r: number, p: Player) => p === 0 ? r >= 5 : r <= 4;

@@ -260,21 +260,23 @@ export const GAME_TEXT: Record<string, { en: GameI18n; ja: GameI18n }> = {
     ] },
   },
   junqi: {
-    en: { name: 'Junqi (Dark Chess)', desc: 'Flip-and-move tactics: bigger takes smaller, bombs mutually destruct, engineers clear mines, capture the flag.', rules: [
-      '40 face-down pieces. On your turn, flip one hidden piece (it joins whoever owns it) or move one revealed piece.',
-      'Most pieces move one step; Engineers slide any distance along rail lines without jumping. Light blue lines are rails.',
-      'Combat: higher rank captures lower; equal ranks both die; bombs destroy both; only Engineers can defuse mines; capturing the Flag wins immediately.',
-      'Hidden pieces cannot be captured or passed through; flip them first.',
-      'Select one of your revealed pieces: blue lines = free moves, red lines = captures, gold = opponent\'s last move.',
-      'Capturing the enemy Flag wins.',
+    en: { name: 'Junqi (Army Chess)', desc: 'Authentic 5x12 Luzhanqi hidden-piece battle: camps, headquarters, rail networks, engineers defusing mines and capturing the Flag.', rules: [
+      'Board & setup: standard 5x12 points (60 points). Each side has 23 posts, 5 camps (X-shaped, empty at start) and 2 headquarters; 25 pieces fill every non-camp point. Ranks per side: Flag 1, Commander 1, General 1, Division 2, Brigade 2, Regiment 2, Battalion 2, Company 3, Platoon 3, Engineer 3, Bomb 2, Mine 3.',
+      'Setup limits: the Flag must sit in a Headquarters; the 3 Mines go in your last two rows; the 2 Bombs cannot sit on your front line; the 5 camps start empty.',
+      'Roads & rails: on thin road lines move 1 step. On thick rail lines other pieces travel any distance straight (no turning, no jumping); Engineers may turn freely along connected rails (still cannot pass through pieces). Camps connect to all 8 surrounding points.',
+      'Mountain & river border: the central gap is crossed only at 3 bridges (columns 1, 3 and 5 from left). Columns 2 and 4 are cut off by mountains and water.',
+      'Special squares: pieces inside camps cannot be attacked and move only 1 step per turn along connecting lines. Pieces entering a Headquarters can never move again; Flags and Mines never move.',
+      'Combat (both pieces reveal on contact): higher rank captures lower, equal ranks both die; Bombs destroy any piece with themselves; only Engineers defuse Mines (Bomb+Mine both die, others die on the Mine); touching the enemy Flag captures it and wins immediately.',
+      'Winning & view: you see your own pieces face-up and opponent pieces as backs until revealed in combat. Blue dashed lines = moves, red solid lines = attacks, gold dashed = last move. Capture the Flag or leave the enemy with no legal moves to win; use "Redeploy" before move 1 to reshuffle.',
     ] },
-    ja: { name: '軍棋（暗棋）', desc: 'めくって進める駆け引き。大きい駒が小さい駒を取り、工兵が地雷を除去、軍旗を奪えば勝ち。', rules: [
-      '40 枚を裏返して配置。手番ごとに「暗子を 1 枚めくる」か「明らかな自駒を動かす」。',
-      '通常は隣 1 マス。工兵は鉄道線（淡い青線）を駒を飛び越えずに好きな距離進める。',
-      '判定：大的に小を取る、同格は相打ち、爆弾は相打ち、地雷は工兵のみ除去、軍旗を取れば即勝ち。',
-      '暗子は取れない・通り抜けできない。まずめくる必要がある。',
-      '自駒を選ぶと青線＝移動可、赤線＝取れる敵、金線＝相手の直前の移動。',
-      '相手の軍旗を奪取すれば勝利。',
+    ja: { name: '軍棋（陸戦棋）', desc: '正統5×12陸戦棋の暗棋対戦：行営・大本営・鉄道網、工兵の地雷除去と軍旗奪取。', rules: [
+      '盤面と布陣：標準5×12（60点）。各陣営は兵站23・行営5（X字に配置、開始時は空）・大本営2で、25枚が行営以外を埋める。編成：軍旗1、司令1、軍長1、師長2、旅長2、団長2、営長2、連長3、排長3、工兵3、爆弾2、地雷3。',
+      '布陣制限：軍旗は大本営のみ、地雷3つは最後の2列のみ、爆弾2つは最前線に置けない、5つの行営は開始時すべて空。',
+      '公路と鉄道：細い公路では1マス移動。太い鉄道上では工兵以外は直線上の任意距離（曲がれない・飛び越せない）、工兵は鉄道網で曲がりながら任意距離進める（駒を飛び越せない）。行営は周囲8マスと線でつながる。',
+      '山界・河界：中央の帯は第1・3・5列（左右の辺と中央）の3か所の橋でのみ渡れる。第2・4列の間は山水で断絶。',
+      '特殊マス：行営内の駒は攻撃されず、行営の駒は線に沿って1マスずつ動く。大本営に入った駒は二度と動けず、軍旗と地雷は常に移動不可。',
+      '戦闘判定（接触時に双方の正体を公開）：司令＞軍長＞師長＞旅長＞団長＞営長＞連長＞排長＞工兵で大が小を取り、同格は相打ち。爆弾は相手と相打ち。地雷は工兵のみ除去でき（爆弾は相打ち、他は触雷死）、軍旗に触れた側が即勝利。',
+      '勝利と表示：自駒は表向き、敵駒は未交戦なら裏向き表示。青破線＝移動可、赤実線＝攻撃可、金破線＝直前の手。軍旗奪取か相手を無合法手（困斃）にすれば勝ち。1手目の前は「重新随机布阵」で配置を引き直せる。',
     ] },
   },
   guandan: {

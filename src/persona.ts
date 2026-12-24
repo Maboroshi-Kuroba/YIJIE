@@ -8,7 +8,10 @@
 import type { GameState } from './types';
 import { intentLine, type OpponentIntent } from './intent';
 
-export type QuoteKind = 'idle' | 'thinking' | 'moved' | 'check' | 'forked' | 'pinned' | 'win' | 'lose' | 'bombed' | 'counter' | 'read';
+export type QuoteKind =
+  | 'idle' | 'thinking' | 'moved'
+  | 'capture' | 'captured' | 'check' | 'checked' | 'fork' | 'forked' | 'pin' | 'pinned' | 'mate' | 'checkmated'
+  | 'win' | 'lose' | 'bombed' | 'counter' | 'read';
 export type Mood = 'ahead' | 'behind' | 'even';
 
 export interface AiPersona {
@@ -17,7 +20,7 @@ export interface AiPersona {
   title: string;
   motto: string;
   sprite: string;
-  quote(kind: QuoteKind, s: GameState, levelName: string, side?: 0 | 1, intent?: OpponentIntent | null): string;
+  quote(kind: QuoteKind, s: GameState, levelName: string, side?: 0 | 1, intent?: OpponentIntent | null, target?: string): string;
 }
 
 interface Seed {
@@ -29,7 +32,7 @@ interface Seed {
   op: string[];     // 开场 / 口头禅
   mind: string[];   // 思考时的内心话
   say: string[];    // 落子 / 出牌后的点评
-  check: string[];  // 被将军 / 危机
+  check: string[];  // 备用危机语气词（战术发言使用专用主动/被动模板，避免串味）
   win: string[];
   lose: string[];
   term: string[];   // 该棋种的术语，让台词贴题
@@ -452,8 +455,14 @@ function readLine(p: Seed, intent: OpponentIntent, level: string): string {
   }
 }
 
+function kingName(gameId: string, aiSide: 0 | 1): string {
+  if (gameId === 'xiangqi') return aiSide === 0 ? '帅' : '将';
+  if (gameId === 'shogi') return '玉';
+  return '王';
+}
+
 /** 按情境现场组合一句台词。 */
-function build(p: Seed, kind: QuoteKind, s: GameState, level: string, side: 0 | 1, intent?: OpponentIntent | null): string {
+function build(p: Seed, kind: QuoteKind, s: GameState, level: string, side: 0 | 1, intent?: OpponentIntent | null, target?: string): string {
   const op = trimPunct(pick(p.op)), mind = trimPunct(pick(p.mind));
   const say = trimPunct(pick(p.say)), term = trimPunct(pick(p.term));
   const skill = trimPunct(pick(p.skill ?? p.term));
@@ -487,18 +496,126 @@ function build(p: Seed, kind: QuoteKind, s: GameState, level: string, side: 0 | 
         `${say}！`,
         `${say}。${mood}。`,
       ]);
-    case 'check':
+    case 'capture': {
+      // AI 主动吃掉了玩家的棋子（target 是被吃的棋子名）
+      const t = target || '棋子';
       return pick([
-        pick(p.check),
-        `${op}${pick(p.check)}！`,
-        `${pick(p.check)}（${term}）`,
-        `${pick(p.check)}，别急`,
-        `${pick(p.check)}。${mood}。`,
+        `吃掉了你的${t}，这步不亏`,
+        `${t}我收下了，继续`,
+        `这一口吃掉${t}，局势打开了`,
+        `${op}，${t}归我了`,
+        `先吃${t}，看你接下来怎么守`,
+        `你的${t}守不住了，被我拿下`,
+        `${t}落了单，正好吃掉`,
       ]);
-    case 'forked':
-      return pick(['被捉双了', '一子捉双', '这手捉双']);
-    case 'pinned':
-      return pick(['被牵制了', '被钉住了', '这子动不了']);
+    }
+    case 'captured': {
+      // AI 被动：自己的棋子被玩家吃掉（target 是被吃掉的己方棋子名）
+      const t = target || '棋子';
+      return pick([
+        `我的${t}被吃了……大意了`,
+        `糟糕，${t}丢了`,
+        `你吃掉了我的${t}，这手有点东西`,
+        `${t}被拿走，得重新算一算了`,
+        `哎，我的${t}没保住`,
+        `丢了一枚${t}，这亏不能吃白`,
+        `我的${t}……你下手真快`,
+      ]);
+    }
+    case 'check': {
+      // AI 主动将军玩家（绝不混入「被将了」）
+      const c = p.id === 'shogi' ? '王手' : '将军';
+      const enemyKing = kingName(p.id, side === 0 ? 1 : 0);
+      return pick([
+        `${c}！看你的${enemyKing}往哪躲`,
+        `这一手${c}，该你应了`,
+        `${op}，${c}！`,
+        `${c}——现在该你应了`,
+        `${c}！别装作没事`,
+        `你的${enemyKing}被盯上了，这步必须应`,
+        `${term}，${c}！`,
+      ]);
+    }
+    case 'checked': {
+      // AI 被动：自己被玩家将军（绝不混入「将军！」）
+      const c = p.id === 'shogi' ? '王手' : '将军';
+      const k = kingName(p.id, side);
+      return pick([
+        `被${c}了……别慌，先解${c}`,
+        `哎哟，这手${c}来得突然`,
+        `我的${k}被盯上了，得避一避`,
+        `${c}？让我想想怎么解`,
+        `不好，被${c}了`,
+        `你这一步${c}，逼得我动手防了`,
+      ]);
+    }
+    case 'fork': {
+      // AI 主动捉双玩家（target 如「车、后」）
+      const t = target || '两枚大子';
+      return pick([
+        `一子捉双，你的${t}都跑不掉`,
+        `捉双！${t}一起被盯上了`,
+        `这一手同时咬住${t}，你只能救一个`,
+        `${t}被我一把叉住，先保哪个？`,
+        `看准了，${t}一起拿下`,
+      ]);
+    }
+    case 'forked': {
+      // AI 被动被玩家捉双
+      const t = target || '两枚棋子';
+      return pick([
+        `被捉双了，${t}只能先救一个`,
+        `糟，${t}被同时盯上了`,
+        `这一手捉双，我的${t}危险了`,
+        `我的${t}被叉在一起，麻烦了`,
+        `失算了，被你捉双`,
+      ]);
+    }
+    case 'pin': {
+      // AI 主动牵制玩家的棋子
+      const t = target || '这个子';
+      return pick([
+        `牵制住你的${t}了，别乱动`,
+        `你的${t}被我钉在原地，不敢动吧`,
+        `这一下牵制，你的${t}成了摆设`,
+        `你的${t}身后有要紧子，动不了`,
+        `先用牵制锁住你的${t}`,
+      ]);
+    }
+    case 'pinned': {
+      // AI 被动被玩家牵制
+      const t = target || '这枚棋子';
+      return pick([
+        `被牵制了，我的${t}动不了`,
+        `这子被钉住了，我的${t}先忍着`,
+        `糟，我的${t}被牵制住了`,
+        `我的${t}动不了，得先解这个牵制`,
+        `被你牵制了，这步棋我得换个走法`,
+      ]);
+    }
+    case 'mate': {
+      // AI 主动将杀玩家
+      const m = p.id === 'shogi' ? '詰み' : '将死';
+      return pick([
+        `${m}！服不服`,
+        `这就是${m}，棋盘上已经没有退路了`,
+        `${op}，${m}！`,
+        `${m}，胜负已定`,
+        `算到最后一步，${m}！`,
+        `${m}！这盘归我了`,
+      ]);
+    }
+    case 'checkmated': {
+      // AI 被动被玩家将死
+      const m = p.id === 'shogi' ? '詰み' : '将死';
+      return pick([
+        `被${m}了……这局我输了`,
+        `竟被你${m}，心服口服`,
+        `完了，${m}……再来一盘`,
+        `这局败了，被${m}的滋味不好受`,
+        `我认栽，这手${m}算得漂亮`,
+      ]);
+    }
     case 'win':
       return pick([...p.win, `${p.motto}！拿下了`, `胜负已分，${pick(p.win)}`]);
     case 'lose':
@@ -517,12 +634,12 @@ export const personaOf = (gameId: string): AiPersona | null => {
   if (!p) return null;
   return {
     id: p.id, name: p.name, title: p.title, motto: p.motto, sprite: p.sprite,
-    quote(kind, s, levelName, side = 1, intent = null) {
+    quote(kind, s, levelName, side = 1, intent = null, target) {
       const hist = recent.get(p.id) ?? [];
       let line = '';
       // 最多重试 24 次，尽量不与最近台词重复
       for (let i = 0; i < 24; i++) {
-        line = build(p, kind, s, levelName, side, intent);
+        line = build(p, kind, s, levelName, side, intent, target);
         if (!hist.includes(line)) break;
       }
       hist.push(line);

@@ -44,10 +44,10 @@ export const CHAR_LOOKS: Record<string, CharLook> = {
   sudoku:      { skin: 0xf0cfb2, hair: 0xe5e5e2, coat: 0x6b5742, trousers: 0x4c3e30, shirt: 0xe9e2d2, accent: 0x9b2f2f, hairStyle: 'slick', glasses: true, beard: 'mustache', prop: 'pen' },
   klotski:     { skin: 0xe9c29b, hair: 0x1e1e22, coat: 0x35517a, trousers: 0x28313c, shirt: 0xe7e2d4, accent: 0xb84a3a, hairStyle: 'short', hat: 'headband', hatColor: 0xc44334 },
   doudizhu:    { skin: 0xebc19a, hair: 0x1d1c1c, coat: 0x8f2323, trousers: 0x2a1d1c, shirt: 0xbf3232, accent: 0xe3b44b, hairStyle: 'slick', beard: 'mustache', prop: 'cards' },
-  uno:         { skin: 0xf3cdb0, hair: 0x2c2a34, coat: 0xd9434a, trousers: 0x2c6ec4, shirt: 0xf6c83c, accent: 0x49b86a, hairStyle: 'bob', female: true, rainbow: true, prop: 'cards' },
+  uno:         { skin: 0xf3cdb0, hair: 0x2c2a34, coat: 0x3a63d8, trousers: 0x263252, shirt: 0xf6c83c, accent: 0x49b86a, hairStyle: 'bob', female: true, rainbow: true, prop: 'cards' },
   junqi:       { skin: 0xdcb28a, hair: 0x232420, coat: 0x424d36, trousers: 0x353e2b, shirt: 0x4b573d, accent: 0xc0322b, hairStyle: 'buzz', hat: 'cap', hatColor: 0x3d4832, prop: 'piece' },
   guandan:     { skin: 0xe8c3a0, hair: 0x26292d, coat: 0x2c4062, trousers: 0x252c38, shirt: 0xd9e2ea, accent: 0x6fae94, hairStyle: 'short', prop: 'cards' },
-  // 双面人：赌场老板，灰红对半 + 半机械义体 + 单片淡蓝护目镜，不戴执法帽
+  // 双面人：赌场老板，丝绒酒红礼服 + 半机械义体 + 单片机械目镜（横跨全脸的护目带已去掉），不戴执法帽
   tavern:      { skin: 0xe3b997, hair: 0x2b2524, coat: 0x7d1c24, trousers: 0x2d3036, shirt: 0x3a2226, accent: 0xd9ad4e, hairStyle: 'slick', mechHalf: true, cape: true, prop: 'coin' },
 };
 
@@ -111,52 +111,133 @@ function buildCharacter(look: CharLook): CharacterRig {
   const s = height / 1.78;
   root.scale.setScalar(s);
 
+  const smoothCurve = (pts: [number, number, number][]) =>
+    new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+  const strand = (parent: THREE.Object3D, pts: [number, number, number][], r: number, m: THREE.Material, seg = 16) =>
+    add(parent, new THREE.TubeGeometry(smoothCurve(pts), seg, r, 8, false), m);
+  /** 连续曲面雕塑头骨：下颌自然收窄，不用第二颗球拼下巴 */
+  const sculptGeo = (radius: number, phiStart = 0, phiLength = Math.PI * 2) => {
+    const g = new THREE.SphereGeometry(radius, phiLength >= Math.PI * 2 ? 40 : 24, 32, phiStart, phiLength);
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) {
+      let x = pos.getX(i), y = pos.getY(i) * 1.07, z = pos.getZ(i) * 0.95;
+      const t = Math.max(0, Math.min(1, (-y - 0.025) / 0.12));
+      x *= 1 - 0.27 * t * t;
+      if (z > 0) { z *= 1 - 0.08 * t; z += 0.014 * t * t; }
+      // 颧骨微隆
+      const cheek = Math.exp(-((y + 0.008) ** 2) / 0.0012) * Math.max(0, z / radius);
+      x *= 1 + 0.035 * cheek;
+      pos.setXYZ(i, x, y, z);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+
   // 腿与鞋（半身构图下大多被桌面遮住，保留完整模型）
   for (const side of [-1, 1]) {
     const legMat = look.mechHalf && side === 1 ? mech : trousers;
-    add(root, new THREE.CapsuleGeometry(0.082, 0.58, 5, 12), legMat, side * 0.115, 0.46, 0);
+    add(root, new THREE.CapsuleGeometry(0.082, 0.58, 6, 16), legMat, side * 0.115, 0.46, 0);
     oval(root, 0.1, 0.7, 0.5, 1.3, look.mechHalf && side === 1 ? mechDark : leather,
          side * 0.115, 0.055, 0.045);
   }
-  add(root, new THREE.CylinderGeometry(0.18, 0.17, 0.14, 16), trousers, 0, 0.82, 0);
+  oval(root, 0.18, 1, 0.42, 0.78, trousers, 0, 0.82, 0);
 
-  // 上半身：上宽下收的西装 + 翻领与纽扣
+  // 上半身：车削收腰西装（宽肩、收腰、胸廓自然过渡，不再是圆桶）
   const upper = new THREE.Group();
   upper.position.y = 0.88;
   root.add(upper);
-  add(upper, new THREE.CylinderGeometry(0.2, 0.16, 0.52, 20), coat, 0, 0.27, 0);
-  oval(upper, 0.2, 1.02, 0.68, 0.85, coat, 0, 0.46, -0.02);
-  // 衬衫 V 领与领带
-  oval(upper, 0.085, 1, 2.1, 0.22, shirt, 0, 0.36, 0.168);
-  for (const side of [-1, 1])
-    add(upper, new THREE.BoxGeometry(0.09, 0.22, 0.018), coat, side * 0.062, 0.43, 0.174, 0, 0, side * 0.34);
-  add(upper, new THREE.BoxGeometry(0.026, 0.15, 0.014), accent, 0, 0.35, 0.188, 0, 0, 0);
-  for (const y of [0.22, 0.13]) oval(upper, 0.008, 1, 1, 0.6, accent, 0, y, 0.178);
-  if (look.mechHalf) {
-    // 观众右半胸甲：金属板 + 铆钉 + 发光核心
-    oval(upper, 0.15, 0.72, 1.45, 0.45, mech, 0.115, 0.3, 0.13, 0, 0, -0.05);
-    oval(upper, 0.024, 1, 1, 0.6, redGlow, 0.125, 0.38, 0.195);
-    for (let i = 0; i < 3; i++)
-      oval(upper, 0.009, 1, 1, 1, mechDark, 0.175, 0.21 + i * 0.1, 0.175);
+  const profile: [number, number][] = [
+    [0, 0.005], [0.15, 0.01], [0.168, 0.06], [0.158, 0.17], [0.166, 0.26],
+    [0.188, 0.36], [0.208, 0.44], [0.202, 0.485], [0.15, 0.52], [0.07, 0.535], [0, 0.535],
+  ];
+  const torsoGeo = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 40);
+  add(upper, torsoGeo, coat).scale.set(1, 1, 0.76);
+  // 衬衫前襟（弧面梯形，贴合胸廓）
+  const shirtShape = new THREE.Shape();
+  shirtShape.moveTo(0, 0.19);
+  shirtShape.quadraticCurveTo(0.052, 0.30, 0.072, 0.44);
+  shirtShape.quadraticCurveTo(0.03, 0.515, 0, 0.52);
+  shirtShape.quadraticCurveTo(-0.03, 0.515, -0.072, 0.44);
+  shirtShape.quadraticCurveTo(-0.052, 0.30, 0, 0.19);
+  const torsoR = (y: number) => {
+    const yy = Math.max(profile[0][1], Math.min(0.53, y));
+    for (let i = 1; i < profile.length - 1; i++) {
+      const [r0, y0] = profile[i], [r1, y1] = profile[i + 1];
+      if (yy >= y0 && yy <= y1 && y1 > y0) return r0 + (r1 - r0) * ((yy - y0) / (y1 - y0));
+    }
+    return 0.16;
+  };
+  const wrapTorso = (geo: THREE.BufferGeometry, extra = 0) => {
+    const p = geo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const r = torsoR(y), cx = Math.max(-r * 0.92, Math.min(r * 0.92, x));
+      p.setZ(i, Math.sqrt(Math.max(0, r * r - cx * cx)) * 0.76 + z + extra);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  };
+  add(upper, wrapTorso(new THREE.ExtrudeGeometry(shirtShape, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 3, curveSegments: 14 })), shirt);
+  // 弧形西装驳领（带圆角厚度，贴合胸廓曲面，不用方块）
+  for (const side of [-1, 1]) {
+    const lp = new THREE.Shape();
+    lp.moveTo(0.062, 0.50);
+    lp.quadraticCurveTo(0.118, 0.46, 0.112, 0.40);
+    lp.quadraticCurveTo(0.088, 0.30, 0.032, 0.21);
+    lp.quadraticCurveTo(0.048, 0.33, 0.062, 0.50);
+    const lapel = add(upper, wrapTorso(new THREE.ExtrudeGeometry(lp, { depth: 0.006, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 3, curveSegments: 12 }), 0.004),
+      look.mechHalf && side === 1 ? mechDark : coat);
+    lapel.scale.x = side;
   }
-  if (look.cape)
-    add(upper, new THREE.BoxGeometry(0.38, 0.66, 0.028), look.mechHalf ? mechDark : coat, 0, 0.23, -0.17, 0.07);
+  // 领带与领结细节（贴合前襟）
+  oval(upper, 0.021, 1, 0.85, 0.42, accent, 0, 0.475, Math.sqrt(Math.max(0, torsoR(0.475) ** 2)) * 0.76 + 0.012);
+  strand(upper, [[0, 0.455, torsoR(0.455) * 0.76 + 0.012], [0, 0.36, torsoR(0.36) * 0.76 + 0.013], [0, 0.24, torsoR(0.24) * 0.76 + 0.012]], 0.01, accent, 10);
+  for (const y of [0.19, 0.11]) oval(upper, 0.0085, 1, 1, 0.6, accent, 0, y, torsoR(y) * 0.76 + 0.008);
+  if (look.mechHalf) {
+    // 赌场老板右半身机械义体胸甲：流线型曲面金属 + 金色滚边 + 发光核心（贴合西装曲线）
+    const plateGeo = new THREE.SphereGeometry(0.175, 24, 20, Math.PI * 0.5, Math.PI, 0.75, 1.05);
+    add(upper, wrapTorso(plateGeo, 0.006), mech, 0, 0, 0);
+    strand(upper, [[0.02, 0.50, torsoR(0.50) * 0.76 + 0.014], [0.075, 0.37, torsoR(0.37) * 0.76 + 0.014], [0.095, 0.22, torsoR(0.22) * 0.76 + 0.014]], 0.0035, accent, 14);
+    oval(upper, 0.022, 1, 1, 0.55, redGlow, 0.105, 0.375, torsoR(0.375) * 0.76 + 0.016);
+    // 丝绒礼服金色怀表链弧线（贴合右襟）
+    strand(upper, [[-0.075, 0.25, torsoR(0.25) * 0.76 + 0.012], [-0.02, 0.215, torsoR(0.215) * 0.76 + 0.014], [0.055, 0.245, torsoR(0.245) * 0.76 + 0.012]], 0.0026, accent, 16);
+  }
+  if (look.cape) {
+    // 弧形披风：圆柱后扇面并带柔和垂坠波浪，不再是方盒子
+    const capeGeo = new THREE.CylinderGeometry(0.195, 0.33, 0.78, 36, 12, true, Math.PI - 1.28, 2.56);
+    const cp = capeGeo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < cp.count; i++) {
+      const x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i);
+      const down = (0.39 - y) / 0.78;
+      const wave = Math.sin(Math.atan2(x, z) * 9) * 0.016 * down;
+      cp.setXYZ(i, x * (1 + down * 0.12), y, z - wave - down * 0.055);
+    }
+    capeGeo.computeVertexNormals();
+    const capeMat = M(look.mechHalf ? 0x35161b : look.coat, 0.04, 0.82);
+    capeMat.side = THREE.DoubleSide;
+    add(upper, capeGeo, capeMat, 0, 0.15, -0.01);
+    // 领口金链搭扣
+    for (const side of [-1, 1]) oval(upper, 0.018, 1, 1, 0.6, accent, side * 0.11, 0.49, 0.105);
+  }
   // 圆润肩部
   for (const side of [-1, 1])
-    oval(upper, 0.09, 1, 0.9, 1, look.mechHalf && side === 1 ? mech : coat,
-         side * 0.205, 0.47, 0);
+    oval(upper, 0.088, 1, 0.95, 0.96, look.mechHalf && side === 1 ? mech : coat,
+         side * 0.202, 0.45, 0);
 
-  // 手臂：自然垂在身侧
+  // 手臂：一条连续弯管（肩→肘→腕自然前屈），手掌带拇指，去掉积木节段
   const makeArm = (side: number) => {
     const g = new THREE.Group();
-    g.position.set(side * 0.215, 0.45, 0);
-    g.rotation.x = -0.22; // 微微前搭，像坐在牌桌边
+    g.position.set(side * 0.21, 0.445, 0);
+    g.rotation.x = -0.06;
     upper.add(g);
     const sleeve = look.mechHalf && side === 1 ? mech : coat;
-    add(g, new THREE.CapsuleGeometry(0.058, 0.21, 5, 10), sleeve, side * 0.02, -0.16, 0, 0, 0, side * 0.07);
-    oval(g, 0.052, 1, 1, 1, look.mechHalf && side === 1 ? mechDark : sleeve, side * 0.035, -0.3, 0);
-    add(g, new THREE.CapsuleGeometry(0.048, 0.19, 5, 10), sleeve, side * 0.04, -0.44, 0.02, -0.16, 0, side * 0.03);
-    oval(g, 0.045, 1, 1.1, 0.9, look.mechHalf && side === 1 ? mech : skin, side * 0.045, -0.57, 0.04);
+    strand(g, [[0, 0.01, 0], [side * 0.025, -0.14, 0.012], [side * 0.032, -0.26, 0.045], [side * 0.028, -0.39, 0.085], [side * 0.024, -0.47, 0.11]], 0.05, sleeve, 24);
+    // 袖口
+    oval(g, 0.05, 1, 0.42, 1, look.mechHalf && side === 1 ? mechDark : shirt, side * 0.024, -0.465, 0.106);
+    const handMat = look.mechHalf && side === 1 ? mech : skin;
+    oval(g, 0.044, 0.88, 1.12, 0.72, handMat, side * 0.024, -0.515, 0.122);
+    // 拇指（朝向身体内侧）
+    oval(g, 0.019, 0.72, 1.5, 0.72, handMat, side * 0.002, -0.5, 0.142, 0.3, 0, side * 0.5);
     return g;
   };
   const armL = makeArm(-1);
@@ -189,47 +270,57 @@ function buildCharacter(look: CharLook): CharacterRig {
     add(armR, new THREE.ConeGeometry(0.045, 0.09, 6), M(0xe3d6bb), 0.075, -0.29, 0.1);
   }
 
-  // 短脖 + 柔和头型
-  add(upper, new THREE.CylinderGeometry(0.055, 0.062, 0.06, 12), skin, 0, 0.565, 0);
+  // 短脖（带衣领过渡）+ 连续雕塑头骨（不拼下巴球）
+  add(upper, new THREE.CylinderGeometry(0.05, 0.058, 0.075, 16), skin, 0, 0.56, 0);
+  add(upper, new THREE.TorusGeometry(0.064, 0.012, 8, 24), shirt, 0, 0.532, 0, Math.PI / 2 - 0.22);
   const head = new THREE.Group();
-  head.position.y = 0.69;
+  head.position.y = 0.695;
   upper.add(head);
-  oval(head, 0.142, 1, 1.06, 0.94, skin, 0, 0, 0);
-  // 下巴微收，脸型更自然
-  oval(head, 0.1, 0.86, 0.72, 0.78, skin, 0, -0.075, 0.024);
-  // 小耳
+  if (!look.mechHalf) {
+    add(head, sculptGeo(0.142), skin);
+  } else {
+    // 双面人：观众左半血肉疤痕（phi -π/2..π/2 → x<0）/ 观众右半冷灰机械（phi π/2..3π/2 → x>0），同一曲面贴合
+    const scar = M(0xc97b68, 0.05, 0.78);
+    add(head, sculptGeo(0.1425, -Math.PI * 0.5, Math.PI), scar);
+    add(head, sculptGeo(0.143, Math.PI * 0.5, Math.PI), mech);
+    // 中线缝合凹槽与铆钉
+    strand(head, [[0, 0.135, 0.045], [0, 0.08, 0.118], [0, 0.0, 0.134], [0, -0.07, 0.122], [0, -0.12, 0.082]], 0.0022, mechDark, 20);
+    for (let i = 0; i < 5; i++) oval(head, 0.0045, 1, 1, 0.7, accent, 0, 0.105 - i * 0.046, 0.127 + (i === 0 ? -0.006 : 0.006));
+  }
+  // 小耳（贴合头侧曲面）
   for (const side of [-1, 1])
-    oval(head, 0.02, 0.55, 1, 0.7, skin, side * 0.136, -0.005, -0.008);
+    oval(head, 0.02, 0.55, 1.05, 0.72, look.mechHalf && side === 1 ? mechDark : skin, side * 0.133, -0.008, -0.008);
 
-  // 五官：柔和眼白 + 瞳孔 + 小圆鼻 + 微笑弧，避免黑豆眼/尖锥鼻的恐怖谷
+  // 眉毛用弯管弧线，不用方盒子
+  const brow = (side: number, m: THREE.Material) =>
+    strand(head, [[side * 0.026, 0.044, 0.124], [side * 0.048, 0.052, 0.122], [side * 0.07, 0.043, 0.11]], 0.0042, m, 12);
+
+  // 五官：柔和眼白 + 瞳孔 + 小圆鼻 + 微笑弧（双面人左眼正常肉身，右眼机械镜头）
   if (!look.mechHalf) {
     for (const side of [-1, 1]) {
-      oval(head, 0.015, 1, 1.1, 0.38, M(0xfaf6ef, 0, 0.9), side * 0.048, 0.012, 0.123);
-      oval(head, 0.0085, 1, 1.15, 0.45, ink, side * 0.048, 0.011, 0.128);
-      oval(head, 0.003, 1, 1, 1, M(0xffffff, 0, 0.4), side * 0.045, 0.016, 0.132);
-      add(head, new THREE.BoxGeometry(0.034, 0.005, 0.005), hair, side * 0.048, 0.046, 0.123, 0, 0, side * 0.07);
+      oval(head, 0.015, 1, 1.1, 0.38, M(0xfaf6ef, 0, 0.9), side * 0.048, 0.012, 0.12);
+      oval(head, 0.0085, 1, 1.15, 0.45, ink, side * 0.048, 0.011, 0.125);
+      oval(head, 0.003, 1, 1, 1, M(0xffffff, 0, 0.4), side * 0.045, 0.016, 0.129);
+      brow(side, hair);
     }
-    oval(head, 0.014, 0.55, 0.8, 0.45, skin, 0, -0.02, 0.13);
-    add(head, new THREE.TorusGeometry(0.02, 0.003, 6, 12, Math.PI * 0.85), lip, 0, -0.052, 0.118, 0, 0, Math.PI);
+    oval(head, 0.014, 0.55, 0.85, 0.55, skin, 0, -0.018, 0.128);
+    add(head, new THREE.TorusGeometry(0.02, 0.003, 6, 16, Math.PI * 0.85), lip, 0, -0.05, 0.122, 0, 0, Math.PI);
   }
-  // 双面人：左红肉身 / 右灰机械对半 + 单片淡蓝护目镜 + 中线铆钉
   if (look.mechHalf) {
-    // phi ∈ (-π/2, π/2) 为观众左半 (x<0)，phi ∈ (π/2, 3π/2) 为观众右半 (x>0)
-    const red = add(head, new THREE.SphereGeometry(0.1445, 18, 14, -Math.PI / 2, Math.PI), redHalf, 0, 0, 0);
-    red.scale.set(1, 1.06, 0.95);
-    const metal = add(head, new THREE.SphereGeometry(0.1445, 18, 14, Math.PI / 2, Math.PI), mech, 0, 0, 0);
-    metal.scale.set(1, 1.06, 0.95);
-    for (let i = 0; i < 4; i++)
-      oval(head, 0.007, 1, 1, 0.8, mechDark, 0, 0.105 - i * 0.068, 0.138);
-    // 横跨双眼的圆角淡蓝护目镜 + 机械侧红点
-    oval(head, 0.1, 1.05, 0.34, 0.22, mechDark, 0, 0.018, 0.114);
-    oval(head, 0.1, 1.02, 0.31, 0.34, visor, 0, 0.018, 0.126);
-    oval(head, 0.014, 1, 1, 0.5, redGlow, 0.06, 0.018, 0.144);
-    oval(head, 0.03, 1.2, 0.12, 0.2, M(0xffffff, 0, 0.3), -0.035, 0.032, 0.153);
-    add(head, new THREE.TorusGeometry(0.02, 0.003, 6, 12, Math.PI * 0.85), lip, 0, -0.052, 0.134, 0, 0, Math.PI);
-    // 发际线两侧小金属铆钉
-    for (const side of [-1, 1])
-      oval(head, 0.01, 1, 1, 1, mechDark, side * 0.126, 0.055, 0.055);
+    // 左眼：正常肉身眼睛与眉毛
+    oval(head, 0.015, 1, 1.1, 0.38, M(0xfaf6ef, 0, 0.9), -0.048, 0.012, 0.12);
+    oval(head, 0.0085, 1, 1.15, 0.45, ink, -0.048, 0.011, 0.125);
+    brow(-1, hair);
+    // 右眼：单片机械目镜（金属圆环 + 发光琥珀镜片 + 太阳穴挂臂），不再横跨全脸
+    add(head, new THREE.TorusGeometry(0.026, 0.0055, 10, 28), accent, 0.048, 0.014, 0.128);
+    oval(head, 0.022, 1, 1, 0.32, M(0xffb52e, 0.3, 0.25, 0xff8c00), 0.048, 0.014, 0.126);
+    oval(head, 0.007, 1, 1, 0.3, ink, 0.048, 0.014, 0.133);
+    strand(head, [[0.073, 0.016, 0.124], [0.108, 0.018, 0.09], [0.133, 0.012, 0.03]], 0.0035, accent, 14);
+    // 鼻梁与半机械冷峻嘴角
+    oval(head, 0.013, 0.5, 0.9, 0.5, mech, 0, -0.018, 0.13);
+    strand(head, [[-0.022, -0.055, 0.12], [0, -0.062, 0.126], [0.022, -0.052, 0.122]], 0.0032, mechDark, 10);
+    // 右下颊流线型金属护甲片
+    oval(head, 0.045, 0.88, 0.72, 0.38, mechDark, 0.062, -0.085, 0.098, 0.2, 0.45, -0.2);
   }
   // 眼镜
   if (look.glasses) {
@@ -255,11 +346,18 @@ function buildCharacter(look: CharLook): CharacterRig {
     const back = add(head, new THREE.SphereGeometry(0.147, 16, 12, Math.PI, Math.PI, 0.9, 1.3),
       look.rainbow ? M(0x3a3550, 0, 0.92) : hair, 0, 0.01, -0.012);
     back.scale.set(1.02, 1.04, 1.02);
-    // 前额柔和刘海（扁片，不遮眼）
-    oval(head, 0.055, 2.05, 0.36, 0.4, look.rainbow ? M(0x3a3550) : hair,
-      0, 0.09, 0.095, -0.16);
-    if (look.hairStyle === 'slick')
-      oval(head, 0.045, 2.4, 0.28, 0.35, hair, 0, 0.122, 0.045, -0.35);
+    // 前额弧形发缕：用弯管发束梳向两侧/脑后，不用扁片或方块刘海
+    const strandMat = look.rainbow ? M(0x3a3550) : hair;
+    for (let i = -3; i <= 3; i++) {
+      const x = i * 0.03;
+      strand(head, [[x * 0.4, 0.115, 0.088], [x * 0.85, 0.098, 0.124], [x * 1.18, 0.072, 0.124]], 0.014, strandMat, 10);
+    }
+    if (look.hairStyle === 'slick') {
+      for (let i = -3; i <= 3; i++) {
+        const x = i * 0.026;
+        strand(head, [[x * 0.5, 0.118, 0.095], [x, 0.148, 0.04], [x * 1.1, 0.128, -0.04], [x * 1.05, 0.095, -0.11]], 0.013, strandMat, 14);
+      }
+    }
     if (look.hairStyle === 'bob' || look.hairStyle === 'long') {
       const len = look.hairStyle === 'long' ? 0.26 : 0.14;
       for (const side of [-1, 1])
@@ -364,12 +462,13 @@ function createSlot(index: number, hostLayer: HTMLElement, portrait = false): Sl
   scene.add(rim);
   const camera = new THREE.PerspectiveCamera(portrait ? 35 : 32, 0.45, 0.1, 20);
   if (portrait) {
-    camera.position.set(0, 1.37, 1.85);
-    camera.lookAt(0, 1.31, 0);
+    // 资料卡圆框头像：聚焦头部（世界 y≈1.575），头顶发/帽到领口完整落在圆内
+    camera.position.set(0, 1.62, 1.04);
+    camera.lookAt(0, 1.56, 0);
   } else {
-    // 坐席半身构图：人物坐在桌边，桌面自然遮住腰部以下，头肩更大更清楚
-    camera.position.set(0, 1.41, 1.8);
-    camera.lookAt(0, 1.30, 0);
+    // 坐席半身构图：头肩与西装上半身充满画面，桌面边缘恰好接在人物下方
+    camera.position.set(0, 1.41, 1.72);
+    camera.lookAt(0, 1.33, 0);
   }
   // 地面柔影（透明贴图，不遮桌布）
   const shadowCanvas = document.createElement('canvas');
@@ -417,8 +516,8 @@ function animateSlot(slot: Slot, t: number): void {
   rig.upper.position.y = 0.88 + breathe * 0.005;
   rig.head.rotation.y = Math.sin(t * 0.65 + slot.phase) * 0.08;
   rig.head.rotation.x = Math.sin(t * 0.9 + slot.phase) * 0.025;
-  rig.armL.rotation.x = -0.22 + breathe * 0.02;
-  rig.armR.rotation.x = -0.22 - breathe * 0.02;
+  rig.armL.rotation.x = -0.06 + breathe * 0.018;
+  rig.armR.rotation.x = -0.06 - breathe * 0.018;
   const targetGlow = slot.active ? 0.65 + Math.sin(t * 3.4) * 0.14 : 0;
   (rig.glow.material as THREE.MeshBasicMaterial).opacity = targetGlow;
   rig.root.scale.setScalar((CHAR_LOOKS[slot.charId]?.female ? 1.64 : 1.78) / 1.78 * (slot.active ? 1.035 : 1));
@@ -496,10 +595,14 @@ export function sync3dFigures(cardTable: HTMLElement): void {
   const host = ensureLayer();
   const tableEl = cardTable.querySelector<HTMLElement>('.dd-table, .gd-table, .uno-table, .tv-table');
   const tr = tableEl?.getBoundingClientRect();
-  // 层是 fixed、覆盖整屏：全部用视口坐标，跟牌桌实际位置走，不占牌桌列高度
-  const oval = tr ? {
-    left: tr.left, right: tr.right, top: tr.top, cx: tr.left + tr.width / 2,
-  } : { left: 0, right: window.innerWidth, top: 0, cx: window.innerWidth / 2 };
+  // 层是 fixed、覆盖整屏：全部用视口坐标，跟每个座位真实的 DOM 块走，不漂到屏幕角落
+  const tableRect = tr ?? cardTable.getBoundingClientRect();
+  const tcx = tableRect.left + tableRect.width / 2;
+  const tw = tableRect.width;
+  const personaCard = document.querySelector<HTMLElement>('#persona-card');
+  const cardBottom = personaCard && !personaCard.hidden && personaCard.offsetParent !== null
+    ? personaCard.getBoundingClientRect().bottom : 0;
+  const topLimit = Math.max(6, cardBottom + 6, tr ? tr.top - 6 : 6);
   const seen = new Set<number>();
   anchors.forEach((anchor, idx) => {
     const seat = Number(anchor.dataset.seat ?? idx);
@@ -516,30 +619,41 @@ export function sync3dFigures(cardTable: HTMLElement): void {
     setCharacter(slot, charId);
     slot.active = active;
     slot.out = out;
-    const r = anchor.getBoundingClientRect();
-    let w = Math.max(40, r.width), h = Math.max(60, r.height);
-    // 按真实椭圆桌沿定位：左右两家站在桌沿外侧，上家站在桌子后方，脚落在桌沿处
-    const isTop = anchors.length >= 3 && seat === 2;
-    const isLeft = seat === 1;
-    const personaCard = document.querySelector<HTMLElement>('#persona-card');
-    const cardBottom = personaCard && !personaCard.hidden && personaCard.offsetParent !== null
-      ? personaCard.getBoundingClientRect().bottom : 0;
-    let x: number, y: number;
-    if (isTop) {
-      // 非全屏时角色资料卡占上方空间：上家按远距透视缩小，脚仍落在桌沿且不压卡片
-      const maxH = Math.max(96, oval.top - cardBottom + 20);
-      if (h > maxH) { w *= maxH / h; h = maxH; }
-      x = oval.cx - w / 2;
-      y = Math.max(cardBottom + 2, oval.top - h + 20);
-    } else if (isLeft) {
-      x = oval.left - w + 12;
-      y = oval.top + (tr ? (tr.bottom - tr.top) : 400) * 0.2;
+
+    const seatEl = anchor.closest<HTMLElement>('.tv-seat, .dd-seat, .gd-seat, .uno-seat') ?? anchor;
+    const sr = seatEl.getBoundingClientRect();
+    const nameEl = seatEl.querySelector<HTMLElement>('.dd-seat-name, .uno-seat-name');
+    const nr = nameEl?.getBoundingClientRect();
+    const cx = sr.left + sr.width / 2;
+    // 按座位在牌桌上的真实方位判断上/左/右，兼容斗地主两家、酒馆与掼蛋四家
+    const isTop = sr.top < tableRect.top + tableRect.height * 0.3 && Math.abs(cx - tcx) < tw * 0.22;
+    const role: 'top' | 'left' | 'right' = isTop ? 'top' : (cx < tcx ? 'left' : 'right');
+
+    const desiredH = Math.min(196, Math.max(120, tableRect.height * (isTop ? 0.32 : 0.31)));
+    let w: number, h: number, x: number, y: number;
+    if (role === 'top') {
+      // 对家站在自己名牌正上方，绝不下压牌堆牌背
+      const bottom = nr ? nr.top - 3 : sr.top - 2;
+      h = Math.max(84, Math.min(desiredH, bottom - topLimit));
+      w = h * 0.66;
+      x = cx - w / 2;
+      y = Math.max(topLimit, bottom - h);
+    } else if (role === 'left') {
+      // 西家站在座位名牌整块外侧左旁（0 重叠），面朝桌心，不遮名字也不遮牌扇
+      const bottom = (nr ? nr.bottom : sr.top + sr.height * 0.5) + 2;
+      h = Math.max(92, Math.min(desiredH, bottom - topLimit));
+      w = h * 0.66;
+      x = Math.min(sr.left, nr ? nr.left : sr.left) - w - 2;
+      y = bottom - h;
     } else {
-      x = oval.right - 12;
-      y = oval.top + (tr ? (tr.bottom - tr.top) : 400) * 0.2;
+      const bottom = (nr ? nr.bottom : sr.top + sr.height * 0.5) + 2;
+      h = Math.max(92, Math.min(desiredH, bottom - topLimit));
+      w = h * 0.66;
+      x = Math.max(sr.right, nr ? nr.right : sr.right) + 2;
+      y = bottom - h;
     }
-    x = Math.max(2, Math.min(window.innerWidth - w - 2, x));
-    y = Math.max(2, Math.min(window.innerHeight - h - 2, y));
+    x = Math.max(6, Math.min(window.innerWidth - w - 6, x));
+    y = Math.max(topLimit, Math.min(window.innerHeight - h - 6, y));
     slot.canvas.style.left = `${x.toFixed(1)}px`;
     slot.canvas.style.top = `${y.toFixed(1)}px`;
     slot.canvas.style.width = `${w.toFixed(1)}px`;
@@ -547,8 +661,8 @@ export function sync3dFigures(cardTable: HTMLElement): void {
     slot.camera.aspect = w / h;
     slot.camera.updateProjectionMatrix();
     slot.renderer.setSize(Math.round(w), Math.round(h), false);
-    // 左右两家侧身朝桌心，只有对家正对镜头
-    if (slot.rig) slot.rig.root.rotation.y = SEAT_YAW[seat] ?? 0;
+    // 左右两家侧身朝桌心，上家正对桌心（镜头）
+    if (slot.rig) slot.rig.root.rotation.y = role === 'left' ? SEAT_YAW[1] : role === 'right' ? SEAT_YAW[3] : SEAT_YAW[2];
     // 淘汰者灰化
     if (slot.rig) {
       slot.rig.materials.forEach((m, i) => {
