@@ -7,14 +7,14 @@
  * 更新源固定为 GitHub 仓库主干的 latest.json，安装包托管在 GitHub Releases 发布页。
  * 路径在界面与主进程中均不可修改，忽略环境变量与旧版遗留配置；清单与下载地址限制在 GitHub 官方域。
  */
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, net } from 'electron';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as fsp from 'node:fs/promises';
-import * as https from 'node:https';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
 import {
   DEFAULT_FEED, assertTrustedUrl, compareVersions, parseManifest, pickUpdateFile, resolveAsset, resolveFeed, safeFileName,
   type FeedLocation,
@@ -98,41 +98,83 @@ function errText(e: unknown): string {
   const any = e as any;
   const msg = String(any?.message ?? e ?? '未知错误');
   if (any?.code === 'ENOENT') return `找不到文件（${msg.replace(/^.*?['"]?([A-Za-z]:[\\/][^'"]+)['"]?$/, '$1')}）`;
-  if (any?.code === 'ECONNREFUSED') return '连接更新源被拒绝';
-  if (any?.code === 'ENOTFOUND') return '更新源地址无法解析';
-  if (any?.code === 'ETIMEDOUT') return '连接更新源超时';
+  if (any?.code === 'ECONNREFUSED' || /ERR_CONNECTION_REFUSED|ERR_PROXY_CONNECTION_FAILED/i.test(msg)) return '连接更新源被拒绝';
+  if (any?.code === 'ENOTFOUND' || /ERR_NAME_NOT_RESOLVED/i.test(msg)) return '更新源地址无法解析';
+  if (any?.code === 'ETIMEDOUT' || /ERR_TIMED_OUT/i.test(msg)) return '连接更新源超时';
   if (any?.code === 'EACCES' || any?.code === 'EPERM') return '没有权限读写更新文件';
+  if (/unable to verify the first certificate|UNABLE_TO_VERIFY_LEAF_SIGNATURE|SELF_SIGNED_CERT_IN_CHAIN|DEPTH_ZERO_SELF_SIGNED_CERT|ERR_CERT_AUTHORITY_INVALID/i.test(msg)) {
+    return '更新源证书不受信任（开启网络加速时请确认其根证书已加入系统受信任列表）';
+  }
   return msg;
+}
+
+/**
+ * 用 Electron 的 Chromium 网络栈发请求：它读取 Windows 系统根证书与系统代理，
+ * 因此 Watt Toolkit 等本地加速代理的证书不会像 Node 内置 CA 那样校验失败。
+ * 请求目标仍由 assertTrustedUrl 限定为 GitHub 官方域。
+ */
+function requestStream(url: string, timeoutMs: number): Promise<Electron.IncomingMessage> {
+  return new Promise((resolve, reject) => {
+    assertTrustedUrl(url);
+    let settled = false;
+    const fail = (e: unknown) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(new Error(errText(e)));
+    };
+    const req = net.request({ url, headers: { 'user-agent': `YIJIE/${app.getVersion()}` } });
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      req.abort();
+      reject(new Error('连接更新源超时'));
+    }, timeoutMs);
+    req.on('response', res => {
+      if (settled) { drain(res); return; }
+      settled = true;
+      clearTimeout(timer);
+      resolve(res);
+    });
+    req.on('error', fail);
+    req.end();
+  });
+}
+
+function drain(res: Electron.IncomingMessage): void {
+  const r = res as unknown as { resume?: () => void; destroy?: () => void };
+  if (r.resume) r.resume(); else r.destroy?.();
 }
 
 /* ---------------- 读取清单 ---------------- */
 
-function httpGetText(url: string, timeoutMs: number, redirects = 5): Promise<string> {
+async function httpGetText(url: string, timeoutMs: number, redirects = 5): Promise<string> {
+  const res = await requestStream(url, timeoutMs);
+  const code = res.statusCode ?? 0;
+  if (code >= 300 && code < 400 && res.headers.location) {
+    drain(res);
+    if (redirects <= 0) throw new Error('更新源重定向次数过多');
+    let next: string;
+    try { next = new URL(String(res.headers.location), url).toString(); } catch { throw new Error('更新源重定向地址无效'); }
+    return httpGetText(next, timeoutMs, redirects - 1);
+  }
+  if (code !== 200) { drain(res); throw new Error(`更新源返回 HTTP ${code}`); }
   return new Promise((resolve, reject) => {
-    assertTrustedUrl(url);
-    const mod = https;
-    const req = mod.get(url, { headers: { 'user-agent': `YIJIE/${app.getVersion()}` } }, res => {
-      const code = res.statusCode ?? 0;
-      if (code >= 300 && code < 400 && res.headers.location) {
-        res.resume();
-        if (redirects <= 0) { reject(new Error('更新源重定向次数过多')); return; }
-        let next: string;
-        try { next = new URL(res.headers.location, url).toString(); } catch { reject(new Error('更新源重定向地址无效')); return; }
-        httpGetText(next, timeoutMs, redirects - 1).then(resolve, reject);
-        return;
+    const decoder = new StringDecoder('utf8');
+    let text = '';
+    let settled = false;
+    res.on('data', (chunk: Buffer) => {
+      if (settled) return;
+      text += decoder.write(chunk);
+      if (text.length > 2 * 1024 * 1024) {
+        settled = true;
+        drain(res);
+        reject(new Error('更新清单过大'));
       }
-      if (code !== 200) { res.resume(); reject(new Error(`更新源返回 HTTP ${code}`)); return; }
-      let text = '';
-      res.setEncoding('utf8');
-      res.on('data', (chunk: string) => {
-        text += chunk;
-        if (text.length > 2 * 1024 * 1024) req.destroy(new Error('更新清单过大'));
-      });
-      res.on('end', () => resolve(text));
-      res.on('error', err => reject(new Error(errText(err))));
     });
-    req.setTimeout(timeoutMs, () => req.destroy(new Error('连接更新源超时')));
-    req.on('error', err => reject(new Error(errText(err))));
+    res.on('end', () => { if (!settled) { settled = true; resolve(text + decoder.end()); } });
+    res.on('aborted', () => { if (!settled) { settled = true; reject(new Error('更新清单读取中断')); } });
+    res.on('error', err => { if (!settled) { settled = true; reject(new Error(errText(err))); } });
   });
 }
 
@@ -209,41 +251,49 @@ function sha256File(file: string): Promise<string> {
   });
 }
 
-function downloadHttp(url: string, dest: string, expected: number | undefined, onProgress: (received: number, total: number) => void, redirects = 5): Promise<void> {
+async function downloadHttp(url: string, dest: string, expected: number | undefined, onProgress: (received: number, total: number) => void, redirects = 5): Promise<void> {
+  const res = await requestStream(url, 30000);
+  const code = res.statusCode ?? 0;
+  if (code >= 300 && code < 400 && res.headers.location) {
+    drain(res);
+    if (redirects <= 0) throw new Error('下载地址重定向次数过多');
+    let next: string;
+    try { next = new URL(String(res.headers.location), url).toString(); } catch { throw new Error('下载地址重定向地址无效'); }
+    return downloadHttp(next, dest, expected, onProgress, redirects - 1);
+  }
+  if (code !== 200) { drain(res); throw new Error(`下载地址返回 HTTP ${code}`); }
+  const len = res.headers['content-length'];
+  const headerLen = Number(Array.isArray(len) ? len[0] : len);
+  const total = expected || (Number.isFinite(headerLen) && headerLen > 0 ? headerLen : 0);
   return new Promise((resolve, reject) => {
-    assertTrustedUrl(url);
-    const mod = https;
-    const req = mod.get(url, { headers: { 'user-agent': `YIJIE/${app.getVersion()}` } }, res => {
-      const code = res.statusCode ?? 0;
-      if (code >= 300 && code < 400 && res.headers.location) {
-        res.resume();
-        if (redirects <= 0) { reject(new Error('下载地址重定向次数过多')); return; }
-        let next: string;
-        try { next = new URL(res.headers.location, url).toString(); } catch { reject(new Error('下载地址重定向地址无效')); return; }
-        downloadHttp(next, dest, expected, onProgress, redirects - 1).then(resolve, reject);
-        return;
+    const out = fs.createWriteStream(dest);
+    let received = 0;
+    let settled = false;
+    const fail = (err: Error) => {
+      if (settled) return;
+      settled = true;
+      drain(res);
+      out.destroy();
+      fs.rm(dest, { force: true }, () => reject(err));
+    };
+    res.on('data', (chunk: Buffer) => {
+      if (settled) return;
+      received += chunk.length;
+      onProgress(received, total);
+      if (total > 0 && received > total * 1.05 + 1024 * 1024) {
+        fail(new Error('下载文件超出清单大小'));
+      } else if (!out.write(chunk)) {
+        // 磁盘写入慢时暂停读取，等 drain 后继续，避免内存堆积
+        const r = res as unknown as { pause?: () => void; resume?: () => void };
+        r.pause?.();
+        out.once('drain', () => r.resume?.());
       }
-      if (code !== 200) { res.resume(); reject(new Error(`下载地址返回 HTTP ${code}`)); return; }
-      const headerLen = Number(res.headers['content-length']);
-      const total = expected || (Number.isFinite(headerLen) && headerLen > 0 ? headerLen : 0);
-      let received = 0;
-      let settled = false;
-      const out = fs.createWriteStream(dest);
-      const fail = (err: Error) => {
-        if (settled) return;
-        settled = true;
-        res.destroy();
-        out.destroy();
-        fs.rm(dest, { force: true }, () => reject(err));
-      };
-      res.on('data', (chunk: Buffer) => { received += chunk.length; onProgress(received, total); });
-      res.on('error', err => fail(new Error(errText(err))));
-      out.on('error', err => fail(new Error(errText(err))));
-      out.on('finish', () => { if (!settled) { settled = true; resolve(); } });
-      res.pipe(out);
     });
-    req.setTimeout(30000, () => req.destroy(new Error('下载连接超时')));
-    req.on('error', err => reject(new Error(errText(err))));
+    res.on('end', () => { if (!settled) out.end(); });
+    res.on('aborted', () => fail(new Error('下载连接中断')));
+    res.on('error', err => fail(new Error(errText(err))));
+    out.on('error', err => fail(new Error(errText(err))));
+    out.on('finish', () => { if (!settled) { settled = true; resolve(); } });
   });
 }
 
