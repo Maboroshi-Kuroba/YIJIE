@@ -17,13 +17,59 @@ export const TRUSTED_UPDATE_HOSTS = new Set([
   'github-releases.githubusercontent.com',
 ]);
 
-/** 校验地址是否属于 GitHub 官方更新域，防止被重定向或清单篡改引到第三方。 */
-export function assertTrustedUrl(url: string): void {
+/** 腾讯云 COS 官方域名后缀：只允许该后缀作为国内直连更新源，避免任意第三方地址注入。 */
+export const COS_HOST_SUFFIX = '.myqcloud.com';
+
+export function isCosHost(host: string): boolean {
+  const h = String(host ?? '').toLowerCase();
+  return h.endsWith(COS_HOST_SUFFIX) && h.length > COS_HOST_SUFFIX.length + 1;
+}
+
+/** 把用户填写的 COS 桶域名或完整清单地址规整成 https 的 latest.json 地址；非腾讯云 COS 域一律拒绝。 */
+export function normalizeCosFeed(raw: string): string | null {
+  const s = String(raw ?? '').trim();
+  if (!s) return null;
+  let u: URL;
+  try { u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`); } catch { return null; }
+  if (u.protocol !== 'https:' || !isCosHost(u.hostname)) return null;
+  u.search = '';
+  u.hash = '';
+  if (!/\.json$/i.test(u.pathname)) u.pathname = u.pathname.replace(/\/+$/, '') + '/latest.json';
+  return u.toString();
+}
+
+/**
+ * 校验地址是否属于 GitHub 官方域或受信任的腾讯云 COS 源。
+ * extraHosts 只能是通过 isCosHost 校验的主机，防止清单或配置把更新引到任意第三方。
+ */
+export function assertTrustedUrl(url: string, extraHosts?: ReadonlySet<string> | string): void {
   let parsed: URL;
   try { parsed = new URL(url); } catch { throw new Error('更新地址无效'); }
-  if (parsed.protocol !== 'https:' || !TRUSTED_UPDATE_HOSTS.has(parsed.hostname.toLowerCase())) {
-    throw new Error('更新地址不是 GitHub 官方源，已拒绝');
+  const host = parsed.hostname.toLowerCase();
+  const extra = extraHosts instanceof Set ? extraHosts : extraHosts ? new Set([extraHosts]) : null;
+  const extraOk = !!extra && [...extra].some(isCosHost) && extra.has(host);
+  if (parsed.protocol !== 'https:' || !(TRUSTED_UPDATE_HOSTS.has(host) || extraOk)) {
+    throw new Error('更新地址不是 GitHub 或受信任的国内更新源，已拒绝');
   }
+}
+
+/**
+ * 更新源顺序：用户配置的国内 COS 源 / 内置 COS 源优先，GitHub 始终兜底。
+ * 国内源不可用时自动回退 GitHub，保证开源仓库的更新链路不会断。
+ */
+export function updateSources(configuredCos?: string, builtInCos?: string, github = DEFAULT_FEED): FeedLocation[] {
+  const out: FeedLocation[] = [];
+  const seen = new Set<string>();
+  for (const raw of [configuredCos, builtInCos]) {
+    const cos = normalizeCosFeed(raw || '');
+    if (!cos || seen.has(cos)) continue;
+    seen.add(cos);
+    const loc = resolveFeed(cos);
+    if (loc && loc.kind === 'http') out.push(loc);
+  }
+  const gh = resolveFeed(github);
+  if (gh && gh.kind === 'http' && !seen.has(gh.manifestUrl)) out.push(gh);
+  return out;
 }
 
 /** 比较两个版本号（支持 1.2 / v1.2.3 / 1.2.3-beta 形式，只看数字段）。 */

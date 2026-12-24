@@ -32,6 +32,8 @@ export interface UpdateManifest {
 export interface UpdateConfig {
   autoCheck: boolean;
   autoDownload: boolean;
+  /** 可选的国内 COS 直连更新源（https://*.myqcloud.com/.../latest.json） */
+  cosFeed?: string;
 }
 
 export interface UpdateLatest {

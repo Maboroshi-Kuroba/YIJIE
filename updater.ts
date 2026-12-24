@@ -4,8 +4,8 @@
  * 流程：读取更新源里的 latest.json → 比较版本 → 下载对应安装包（安装版下 Setup，便携版下 Portable）
  * → 校验大小与 SHA-256 → 用户确认后静默安装 / 替换并自动重启。
  *
- * 更新源固定为 GitHub 仓库主干的 latest.json，安装包托管在 GitHub Releases 发布页。
- * 路径在界面与主进程中均不可修改，忽略环境变量与旧版遗留配置；清单与下载地址限制在 GitHub 官方域。
+ * 更新源优先使用国内腾讯云 COS 直连清单（配置或内置），不可用时自动回退 GitHub 仓库主干的 latest.json。
+ * 清单与下载地址只允许 GitHub 官方域或受信任的 *.myqcloud.com，并强制校验大小与 SHA-256。
  */
 import { app, BrowserWindow, ipcMain, net } from 'electron';
 import { createHash } from 'node:crypto';
@@ -16,17 +16,21 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import {
-  DEFAULT_FEED, assertTrustedUrl, compareVersions, parseManifest, pickUpdateFile, resolveAsset, resolveFeed, safeFileName,
-  type FeedLocation,
+  DEFAULT_FEED, assertTrustedUrl, compareVersions, isCosHost, normalizeCosFeed, parseManifest,
+  pickUpdateFile, resolveAsset, safeFileName, updateSources, type FeedLocation,
 } from './src/update-core';
 import type { UpdateConfig, UpdateFile, UpdateLatest, UpdateManifest, UpdateMode, UpdateState } from './src/update-types';
 
+/** 发布时填入已建好的 COS 桶清单地址；留空则仅使用配置文件里的 cosFeed 与 GitHub。 */
+const BUILTIN_COS_FEED = '';
 const DEFAULT_CONFIG: UpdateConfig = { autoCheck: true, autoDownload: true };
-const CHECK_TIMEOUT_MS = 15000;
+const CHECK_TIMEOUT_MS = 12000;
 const AUTO_RECHECK_MS = 6 * 60 * 60 * 1000;
 const PROGRESS_EMIT_MS = 120;
 
 let config: UpdateConfig = { ...DEFAULT_CONFIG };
+let configuredCosFeed = '';
+let activeSource: FeedLocation | null = null;
 let state: UpdateState = blankState();
 let checkedManifest: UpdateManifest | null = null;
 let pending: { version: string; file: UpdateFile; target: string } | null = null;
@@ -38,7 +42,15 @@ let lastProgressAt = 0;
 /* ---------------- 基础信息 ---------------- */
 
 function effectiveFeed(): string {
-  return DEFAULT_FEED;
+  return updateSources(configuredCosFeed, BUILTIN_COS_FEED)[0]?.feed ?? DEFAULT_FEED;
+}
+/** 仅允许把清单与安装包限定在 GitHub 官方域，或当前 COS 源自身所在的受信任主机。 */
+function allowedHosts(loc: FeedLocation | null): Set<string> | undefined {
+  if (!loc) return undefined;
+  try {
+    const h = new URL(loc.manifestUrl).hostname;
+    return isCosHost(h) ? new Set([h]) : undefined;
+  } catch { return undefined; }
 }
 function appMode(): UpdateMode {
   if (!app.isPackaged) return 'dev';
@@ -53,19 +65,21 @@ function updatesDir(): string {
 function loadConfig(): void {
   try {
     const raw = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
-    // 旧配置里可能残留自定义 feed，直接忽略，更新源永远以 DEFAULT_FEED 为准
+    configuredCosFeed = normalizeCosFeed(raw.cosFeed || raw.feed || '') || '';
     config = {
       autoCheck: raw.autoCheck !== false,
       autoDownload: raw.autoDownload !== false,
+      cosFeed: configuredCosFeed || undefined,
     };
   } catch {
+    configuredCosFeed = '';
     config = { ...DEFAULT_CONFIG };
   }
 }
 function saveConfig(): void {
   try {
     fs.mkdirSync(path.dirname(configPath()), { recursive: true });
-    fs.writeFileSync(configPath(), JSON.stringify(config, null, 2), 'utf8');
+    fs.writeFileSync(configPath(), JSON.stringify({ ...config, cosFeed: configuredCosFeed || undefined }, null, 2), 'utf8');
   } catch { /* 配置写不进去不影响本次运行 */ }
 }
 
@@ -86,7 +100,7 @@ function blankState(): UpdateState {
 }
 
 function emit(patch: Partial<UpdateState>): void {
-  state = { ...state, ...patch, current: app.getVersion(), mode: appMode(), config: { ...config }, feed: effectiveFeed() };
+  state = { ...state, ...patch, current: app.getVersion(), mode: appMode(), config: { ...config }, feed: activeSource?.feed ?? effectiveFeed() };
   for (const w of BrowserWindow.getAllWindows()) {
     if (!w.isDestroyed()) {
       try { w.webContents.send('app:update-state', state); } catch { /* 窗口正在关闭 */ }
@@ -113,9 +127,9 @@ function errText(e: unknown): string {
  * 因此 Watt Toolkit 等本地加速代理的证书不会像 Node 内置 CA 那样校验失败。
  * 请求目标仍由 assertTrustedUrl 限定为 GitHub 官方域。
  */
-function requestStream(url: string, timeoutMs: number): Promise<Electron.IncomingMessage> {
+function requestStream(url: string, timeoutMs: number, extraHosts?: ReadonlySet<string>): Promise<Electron.IncomingMessage> {
   return new Promise((resolve, reject) => {
-    assertTrustedUrl(url);
+    assertTrustedUrl(url, extraHosts);
     let settled = false;
     const fail = (e: unknown) => {
       if (settled) return;
@@ -148,15 +162,15 @@ function drain(res: Electron.IncomingMessage): void {
 
 /* ---------------- 读取清单 ---------------- */
 
-async function httpGetText(url: string, timeoutMs: number, redirects = 5): Promise<string> {
-  const res = await requestStream(url, timeoutMs);
+async function httpGetText(url: string, timeoutMs: number, extraHosts?: ReadonlySet<string>, redirects = 5): Promise<string> {
+  const res = await requestStream(url, timeoutMs, extraHosts);
   const code = res.statusCode ?? 0;
   if (code >= 300 && code < 400 && res.headers.location) {
     drain(res);
     if (redirects <= 0) throw new Error('更新源重定向次数过多');
     let next: string;
     try { next = new URL(String(res.headers.location), url).toString(); } catch { throw new Error('更新源重定向地址无效'); }
-    return httpGetText(next, timeoutMs, redirects - 1);
+    return httpGetText(next, timeoutMs, extraHosts, redirects - 1);
   }
   if (code !== 200) { drain(res); throw new Error(`更新源返回 HTTP ${code}`); }
   return new Promise((resolve, reject) => {
@@ -179,8 +193,8 @@ async function httpGetText(url: string, timeoutMs: number, redirects = 5): Promi
 }
 
 async function readManifest(loc: FeedLocation): Promise<string> {
-  if (loc.kind !== 'http') throw new Error('更新源不是 GitHub 官方地址');
-  return httpGetText(loc.manifestUrl, CHECK_TIMEOUT_MS);
+  if (loc.kind !== 'http') throw new Error('更新源不是 HTTPS 地址');
+  return httpGetText(loc.manifestUrl, CHECK_TIMEOUT_MS, allowedHosts(loc));
 }
 
 /* ---------------- 检查更新 ---------------- */
@@ -193,14 +207,22 @@ function checkUpdate(): Promise<UpdateState> {
   if (downloading || state.phase === 'installing') return Promise.resolve(state);
   if (checkPromise) return checkPromise;
   const prevPhase = state.phase;
-  const loc = resolveFeed(effectiveFeed());
+  const sources = updateSources(configuredCosFeed, BUILTIN_COS_FEED);
   emit({ phase: 'checking', message: '正在检查更新…', progress: null });
   checkPromise = (async () => {
     try {
-      if (!loc) throw new Error('还没有设置更新源');
-      const text = await readManifest(loc);
+      if (!sources.length) throw new Error('还没有设置更新源');
+      let text = '';
+      let loc: FeedLocation | null = null;
+      let lastErr: unknown = null;
+      for (const src of sources) {
+        try { text = await readManifest(src); loc = src; break; }
+        catch (e) { lastErr = e; }
+      }
+      if (!loc) throw lastErr ?? new Error('所有更新源均不可用');
       const manifest = parseManifest(text);
       checkedManifest = manifest;
+      activeSource = loc;
       const current = app.getVersion();
       if (compareVersions(manifest.version, current) <= 0) {
         pending = null;
@@ -251,15 +273,15 @@ function sha256File(file: string): Promise<string> {
   });
 }
 
-async function downloadHttp(url: string, dest: string, expected: number | undefined, onProgress: (received: number, total: number) => void, redirects = 5): Promise<void> {
-  const res = await requestStream(url, 30000);
+async function downloadHttp(url: string, dest: string, expected: number | undefined, onProgress: (received: number, total: number) => void, extraHosts?: ReadonlySet<string>, redirects = 5): Promise<void> {
+  const res = await requestStream(url, 30000, extraHosts);
   const code = res.statusCode ?? 0;
   if (code >= 300 && code < 400 && res.headers.location) {
     drain(res);
     if (redirects <= 0) throw new Error('下载地址重定向次数过多');
     let next: string;
     try { next = new URL(String(res.headers.location), url).toString(); } catch { throw new Error('下载地址重定向地址无效'); }
-    return downloadHttp(next, dest, expected, onProgress, redirects - 1);
+    return downloadHttp(next, dest, expected, onProgress, extraHosts, redirects - 1);
   }
   if (code !== 200) { drain(res); throw new Error(`下载地址返回 HTTP ${code}`); }
   const len = res.headers['content-length'];
@@ -302,7 +324,7 @@ async function startDownload(): Promise<UpdateState> {
   const manifest = checkedManifest;
   const mode = appMode();
   if (!manifest || state.phase !== 'available') return state;
-  const loc = resolveFeed(effectiveFeed());
+  const loc = activeSource ?? updateSources(configuredCosFeed, BUILTIN_COS_FEED)[0] ?? null;
   if (!loc) { emit({ phase: 'error', message: '还没有设置更新源' }); return state; }
   const file = pickUpdateFile(manifest, mode);
   if (!file) {
@@ -351,8 +373,8 @@ async function startDownload(): Promise<UpdateState> {
         },
       });
     };
-    if (asset.kind !== 'http') throw new Error('更新包地址不是 GitHub 官方地址');
-    await downloadHttp(asset.url, part, file.size, onProgress);
+    if (asset.kind !== 'http') throw new Error('更新包地址不是 HTTPS 地址');
+    await downloadHttp(asset.url, part, file.size, onProgress, allowedHosts(loc));
 
     const size = (await fsp.stat(part)).size;
     if (file.size && size !== file.size) throw new Error(`下载文件大小不符（应为 ${file.size} 字节，实际 ${size} 字节）`);
@@ -444,9 +466,12 @@ async function installUpdate(): Promise<UpdateState> {
 
 function applyConfig(patch: Partial<UpdateConfig>): UpdateState {
   if (downloading || state.phase === 'installing') return state;
-  // 更新源固定为 GitHub，任何来自界面的 feed 字段都忽略
   if (patch && typeof patch.autoCheck === 'boolean') config.autoCheck = patch.autoCheck;
   if (patch && typeof patch.autoDownload === 'boolean') config.autoDownload = patch.autoDownload;
+  if (patch && typeof patch.cosFeed === 'string') {
+    configuredCosFeed = normalizeCosFeed(patch.cosFeed) || '';
+    config.cosFeed = configuredCosFeed || undefined;
+  }
   saveConfig();
   emit({});
   return state;

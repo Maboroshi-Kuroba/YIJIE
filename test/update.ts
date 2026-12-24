@@ -3,7 +3,8 @@
  */
 import assert from 'node:assert/strict';
 import {
-  compareVersions, parseManifest, pickUpdateFile, resolveAsset, resolveFeed, safeFileName, DEFAULT_FEED, assertTrustedUrl,
+  compareVersions, parseManifest, pickUpdateFile, resolveAsset, resolveFeed, safeFileName, DEFAULT_FEED,
+  assertTrustedUrl, isCosHost, normalizeCosFeed, updateSources,
 } from '../src/update-core';
 
 // 1. 版本比较
@@ -67,6 +68,34 @@ import {
   ]) {
     assert.throws(() => assertTrustedUrl(bad), `必须拒绝非官方更新地址：${bad}`);
   }
+}
+
+// 2c. 国内 COS 直连源与多源回退
+{
+  const host = 'yijie-1250000000.cos.ap-guangzhou.myqcloud.com';
+  const cosFeed = `https://${host}/updates/latest.json`;
+  assert.equal(isCosHost(host), true);
+  assert.equal(isCosHost('myqcloud.com.evil.example.com'), false);
+  assert.equal(isCosHost('https://raw.githubusercontent.com'), false);
+  assert.equal(normalizeCosFeed(`${host}/updates`), cosFeed);
+  assert.equal(normalizeCosFeed(`https://${host}/updates/latest.json?t=1`), cosFeed);
+  assert.equal(normalizeCosFeed(host), `https://${host}/latest.json`);
+  assert.equal(normalizeCosFeed('https://evil.example.com/latest.json'), null);
+  assert.equal(normalizeCosFeed('http://evil.example.com'), null);
+
+  assert.throws(() => assertTrustedUrl(cosFeed), '默认只放行 GitHub 官方域');
+  assert.doesNotThrow(() => assertTrustedUrl(cosFeed, new Set([host])));
+  assert.doesNotThrow(() => assertTrustedUrl(`${cosFeed.replace('/updates/latest.json', '')}/YIJIE-1.2.7-Setup.exe`, host));
+  assert.throws(() => assertTrustedUrl('https://evil.example.com/a.exe', new Set([host])));
+  assert.throws(() => assertTrustedUrl(cosFeed, new Set(['evil.example.com'])));
+
+  const sources = updateSources(`${host}/updates`, '');
+  assert.equal(sources.length, 2);
+  assert.equal(sources[0].manifestUrl, cosFeed);
+  assert.equal(sources[1].manifestUrl, DEFAULT_FEED);
+  assert.equal(updateSources('', '').length, 1, '没有配置 COS 时仍可回退 GitHub');
+  assert.equal(updateSources(`${host}/updates`, cosFeed).length, 2, '相同 COS 源去重');
+  assert.equal(updateSources('https://evil.example.com/u', '')[0].manifestUrl, DEFAULT_FEED, '非法配置被忽略');
 }
 
 // 3. 清单解析
