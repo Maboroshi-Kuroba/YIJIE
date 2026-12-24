@@ -4,8 +4,9 @@
  * 流程：读取更新源里的 latest.json → 比较版本 → 下载对应安装包（安装版下 Setup，便携版下 Portable）
  * → 校验大小与 SHA-256 → 用户确认后静默安装 / 替换并自动重启。
  *
- * 更新源优先使用国内腾讯云 COS 直连清单（配置或内置），不可用时自动回退 GitHub 仓库主干的 latest.json。
- * 清单与下载地址只允许 GitHub 官方域或受信任的 *.myqcloud.com，并强制校验大小与 SHA-256。
+ * 更新源优先使用国内直连清单（Gitee 发行版或腾讯云 COS，配置或内置），不可用时自动回退 GitHub 仓库主干的 latest.json。
+ * 清单与下载地址只允许 GitHub 官方域或受信任的 Gitee / *.myqcloud.com，并强制校验大小与 SHA-256。
+ * 国内源受 Gitee 单附件 100MB 限制时，可用 parts 分卷下载并在本地自动拼接合并。
  */
 import { app, BrowserWindow, ipcMain, net } from 'electron';
 import { createHash } from 'node:crypto';
@@ -16,13 +17,13 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
 import {
-  DEFAULT_FEED, assertTrustedUrl, compareVersions, isCosHost, normalizeCosFeed, parseManifest,
+  DEFAULT_FEED, assertTrustedUrl, compareVersions, normalizeCnFeed, parseManifest,
   pickUpdateFile, resolveAsset, safeFileName, updateSources, type FeedLocation,
 } from './src/update-core';
 import type { UpdateConfig, UpdateFile, UpdateLatest, UpdateManifest, UpdateMode, UpdateState } from './src/update-types';
 
-/** 发布时填入已建好的 COS 桶清单地址；留空则仅使用配置文件里的 cosFeed 与 GitHub。 */
-const BUILTIN_COS_FEED = '';
+/** 发布时填入已建好的国内直连清单地址（Gitee 发行版或 COS 桶）；留空则仅使用配置文件里的 cosFeed 与 GitHub。 */
+const BUILTIN_CN_FEED = '';
 const DEFAULT_CONFIG: UpdateConfig = { autoCheck: true, autoDownload: true };
 const CHECK_TIMEOUT_MS = 12000;
 const AUTO_RECHECK_MS = 6 * 60 * 60 * 1000;
@@ -42,15 +43,13 @@ let lastProgressAt = 0;
 /* ---------------- 基础信息 ---------------- */
 
 function effectiveFeed(): string {
-  return updateSources(configuredCosFeed, BUILTIN_COS_FEED)[0]?.feed ?? DEFAULT_FEED;
+  return updateSources(configuredCosFeed, BUILTIN_CN_FEED)[0]?.feed ?? DEFAULT_FEED;
 }
-/** 仅允许把清单与安装包限定在 GitHub 官方域，或当前 COS 源自身所在的受信任主机。 */
+/** 允许把清单与安装包限定在 GitHub 官方域，或当前国内源自身所在的受信任主机（Gitee 模式下含其附件 CDN）。 */
 function allowedHosts(loc: FeedLocation | null): Set<string> | undefined {
   if (!loc) return undefined;
-  try {
-    const h = new URL(loc.manifestUrl).hostname;
-    return isCosHost(h) ? new Set([h]) : undefined;
-  } catch { return undefined; }
+  try { return new Set([new URL(loc.manifestUrl).hostname]); }
+  catch { return undefined; }
 }
 function appMode(): UpdateMode {
   if (!app.isPackaged) return 'dev';
@@ -65,7 +64,7 @@ function updatesDir(): string {
 function loadConfig(): void {
   try {
     const raw = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
-    configuredCosFeed = normalizeCosFeed(raw.cosFeed || raw.feed || '') || '';
+    configuredCosFeed = normalizeCnFeed(raw.cosFeed || raw.feed || '') || '';
     config = {
       autoCheck: raw.autoCheck !== false,
       autoDownload: raw.autoDownload !== false,
@@ -207,7 +206,7 @@ function checkUpdate(): Promise<UpdateState> {
   if (downloading || state.phase === 'installing') return Promise.resolve(state);
   if (checkPromise) return checkPromise;
   const prevPhase = state.phase;
-  const sources = updateSources(configuredCosFeed, BUILTIN_COS_FEED);
+  const sources = updateSources(configuredCosFeed, BUILTIN_CN_FEED);
   emit({ phase: 'checking', message: '正在检查更新…', progress: null });
   checkPromise = (async () => {
     try {
@@ -324,7 +323,7 @@ async function startDownload(): Promise<UpdateState> {
   const manifest = checkedManifest;
   const mode = appMode();
   if (!manifest || state.phase !== 'available') return state;
-  const loc = activeSource ?? updateSources(configuredCosFeed, BUILTIN_COS_FEED)[0] ?? null;
+  const loc = activeSource ?? updateSources(configuredCosFeed, BUILTIN_CN_FEED)[0] ?? null;
   if (!loc) { emit({ phase: 'error', message: '还没有设置更新源' }); return state; }
   const file = pickUpdateFile(manifest, mode);
   if (!file) {
@@ -332,14 +331,19 @@ async function startDownload(): Promise<UpdateState> {
     return state;
   }
   const asset = resolveAsset(loc.base, loc.kind, file.url);
+  const parts = file.parts?.length
+    ? file.parts.map(u => resolveAsset(loc.base, loc.kind, u))
+    : [asset];
   const dir = updatesDir();
   downloading = true;
   let target = '';
+  const segFiles: string[] = [];
   try {
     await fsp.mkdir(dir, { recursive: true });
-    const name = safeFileName(asset.url, `YIJIE-${manifest.version}.exe`);
+    // 分卷文件名形如 xxx.exe.001，最终合并出的完整安装包要去掉卷号后缀
+    const name = safeFileName(asset.url, `YIJIE-${manifest.version}.exe`).replace(/\.\d{1,3}$/, '');
     target = path.join(dir, `${manifest.version}-${mode}-${name}`);
-    pending = { version: manifest.version, file: { ...file, url: asset.url }, target };
+    pending = { version: manifest.version, file: { ...file, url: asset.url, parts: parts.map(p => p.url) }, target };
     const totalHint = file.size || 0;
     emit({
       phase: 'downloading',
@@ -373,8 +377,42 @@ async function startDownload(): Promise<UpdateState> {
         },
       });
     };
-    if (asset.kind !== 'http') throw new Error('更新包地址不是 HTTPS 地址');
-    await downloadHttp(asset.url, part, file.size, onProgress, allowedHosts(loc));
+    const hosts = allowedHosts(loc);
+    if (parts.length === 1) {
+      if (parts[0].kind !== 'http') throw new Error('更新包地址不是 HTTPS 地址');
+      await downloadHttp(parts[0].url, part, file.size, onProgress, hosts);
+    } else {
+      // Gitee 单附件上限 100MB：按序下载各分卷后流式拼接，最后对完整包做 size + SHA-256 校验
+      let baseReceived = 0;
+      for (let i = 0; i < parts.length; i++) {
+        if (parts[i].kind !== 'http') throw new Error('更新包分卷地址不是 HTTPS 地址');
+        const seg = `${part}.seg${i}`;
+        segFiles.push(seg);
+        await fsp.rm(seg, { force: true });
+        await downloadHttp(parts[i].url, seg, undefined, (r, t) => {
+          onProgress(baseReceived + r, file.size || (t ? baseReceived + t : 0));
+        }, hosts);
+        baseReceived += (await fsp.stat(seg)).size;
+      }
+      await new Promise<void>((resolve, reject) => {
+        const out = fs.createWriteStream(part);
+        out.on('error', reject);
+        out.on('finish', resolve);
+        (async () => {
+          for (const seg of segFiles) {
+            await new Promise<void>((res, rej) => {
+              const rs = fs.createReadStream(seg);
+              rs.on('error', rej);
+              rs.on('end', res);
+              rs.pipe(out, { end: false });
+            });
+          }
+          out.end();
+        })().catch(reject);
+      });
+      for (const seg of segFiles) await fsp.rm(seg, { force: true }).catch(() => {});
+      segFiles.length = 0;
+    }
 
     const size = (await fsp.stat(part)).size;
     if (file.size && size !== file.size) throw new Error(`下载文件大小不符（应为 ${file.size} 字节，实际 ${size} 字节）`);
@@ -395,6 +433,7 @@ async function startDownload(): Promise<UpdateState> {
     downloading = false;
     pending = null;
     if (target) await fsp.rm(target + '.part', { force: true }).catch(() => {});
+    for (const seg of segFiles) await fsp.rm(seg, { force: true }).catch(() => {});
     emit({ phase: 'error', progress: null, message: `下载更新失败：${errText(e)}` });
     return state;
   }
@@ -469,7 +508,7 @@ function applyConfig(patch: Partial<UpdateConfig>): UpdateState {
   if (patch && typeof patch.autoCheck === 'boolean') config.autoCheck = patch.autoCheck;
   if (patch && typeof patch.autoDownload === 'boolean') config.autoDownload = patch.autoDownload;
   if (patch && typeof patch.cosFeed === 'string') {
-    configuredCosFeed = normalizeCosFeed(patch.cosFeed) || '';
+    configuredCosFeed = normalizeCnFeed(patch.cosFeed) || '';
     config.cosFeed = configuredCosFeed || undefined;
   }
   saveConfig();

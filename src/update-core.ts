@@ -25,6 +25,17 @@ export function isCosHost(host: string): boolean {
   return h.endsWith(COS_HOST_SUFFIX) && h.length > COS_HOST_SUFFIX.length + 1;
 }
 
+/** Gitee 官方域（含附件 CDN foruda.gitee.com）：国内免费直连的更新源。 */
+export function isGiteeHost(host: string): boolean {
+  const h = String(host ?? '').toLowerCase();
+  return h === 'gitee.com' || h.endsWith('.gitee.com');
+}
+
+/** 允许的国内直连源主机：腾讯云 COS 或 Gitee 官方域。 */
+export function isTrustedCnHost(host: string): boolean {
+  return isCosHost(host) || isGiteeHost(host);
+}
+
 /** 把用户填写的 COS 桶域名或完整清单地址规整成 https 的 latest.json 地址；非腾讯云 COS 域一律拒绝。 */
 export function normalizeCosFeed(raw: string): string | null {
   const s = String(raw ?? '').trim();
@@ -39,32 +50,57 @@ export function normalizeCosFeed(raw: string): string | null {
 }
 
 /**
- * 校验地址是否属于 GitHub 官方域或受信任的腾讯云 COS 源。
- * extraHosts 只能是通过 isCosHost 校验的主机，防止清单或配置把更新引到任意第三方。
+ * 把国内直连源（腾讯云 COS / Gitee 发行版）规整成 https 的 latest.json 地址。
+ * Gitee 支持填仓库地址 `gitee.com/owner/repo`，自动指向 `/releases/download/latest/latest.json`
+ *（Gitee 的 latest 固定地址匿名可读，raw 仓库文件超过 5MB 会被要求登录）。
+ */
+export function normalizeCnFeed(raw: string): string | null {
+  const s = String(raw ?? '').trim();
+  if (!s) return null;
+  let u: URL;
+  try { u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`); } catch { return null; }
+  if (u.protocol !== 'https:' || !isTrustedCnHost(u.hostname)) return null;
+  if (isCosHost(u.hostname)) return normalizeCosFeed(s);
+  u.search = '';
+  u.hash = '';
+  if (/\.json$/i.test(u.pathname)) return u.toString();
+  const seg = u.pathname.split('/').filter(Boolean);
+  if (seg.length < 2) return null;
+  return `https://gitee.com/${seg[0]}/${seg[1]}/releases/download/latest/latest.json`;
+}
+
+/**
+ * 校验地址是否属于 GitHub 官方域或受信任的国内源（腾讯云 COS / Gitee 官方域）。
+ * extraHosts 只能是国内源主机，防止清单或配置把更新引到任意第三方。
+ * Gitee 附件会 302 到 foruda.gitee.com 等自家 CDN，因此 Gitee 模式下放行所有 *.gitee.com。
  */
 export function assertTrustedUrl(url: string, extraHosts?: ReadonlySet<string> | string): void {
   let parsed: URL;
   try { parsed = new URL(url); } catch { throw new Error('更新地址无效'); }
   const host = parsed.hostname.toLowerCase();
-  const extra = extraHosts instanceof Set ? extraHosts : extraHosts ? new Set([extraHosts]) : null;
-  const extraOk = !!extra && [...extra].some(isCosHost) && extra.has(host);
-  if (parsed.protocol !== 'https:' || !(TRUSTED_UPDATE_HOSTS.has(host) || extraOk)) {
+  const extra = extraHosts instanceof Set ? [...extraHosts] : extraHosts ? [extraHosts] : [];
+  const extraValid = extra.length > 0 && extra.every(isTrustedCnHost);
+  const giteeMode = extraValid && extra.some(isGiteeHost);
+  const ok = TRUSTED_UPDATE_HOSTS.has(host)
+    || (extraValid && extra.map(h => h.toLowerCase()).includes(host))
+    || (giteeMode && isGiteeHost(host));
+  if (parsed.protocol !== 'https:' || !ok) {
     throw new Error('更新地址不是 GitHub 或受信任的国内更新源，已拒绝');
   }
 }
 
 /**
- * 更新源顺序：用户配置的国内 COS 源 / 内置 COS 源优先，GitHub 始终兜底。
+ * 更新源顺序：用户配置的国内源 / 内置国内源（Gitee 或 COS）优先，GitHub 始终兜底。
  * 国内源不可用时自动回退 GitHub，保证开源仓库的更新链路不会断。
  */
-export function updateSources(configuredCos?: string, builtInCos?: string, github = DEFAULT_FEED): FeedLocation[] {
+export function updateSources(configuredCn?: string, builtInCn?: string, github = DEFAULT_FEED): FeedLocation[] {
   const out: FeedLocation[] = [];
   const seen = new Set<string>();
-  for (const raw of [configuredCos, builtInCos]) {
-    const cos = normalizeCosFeed(raw || '');
-    if (!cos || seen.has(cos)) continue;
-    seen.add(cos);
-    const loc = resolveFeed(cos);
+  for (const raw of [configuredCn, builtInCn]) {
+    const cn = normalizeCnFeed(raw || '');
+    if (!cn || seen.has(cn)) continue;
+    seen.add(cn);
+    const loc = resolveFeed(cn);
     if (loc && loc.kind === 'http') out.push(loc);
   }
   const gh = resolveFeed(github);
@@ -162,8 +198,12 @@ export function parseManifest(text: string): UpdateManifest {
     if (typeof v === 'object' && typeof v.url === 'string' && v.url.trim()) {
       const size = Number(v.size);
       const sha = typeof v.sha256 === 'string' ? v.sha256.trim().toLowerCase() : '';
+      const parts = Array.isArray(v.parts)
+        ? v.parts.map((p: unknown) => (typeof p === 'string' ? p.trim() : '')).filter(Boolean)
+        : [];
       return {
         url: v.url.trim(),
+        parts: parts.length > 1 ? parts : undefined,
         size: Number.isFinite(size) && size > 0 ? size : undefined,
         sha256: /^[0-9a-f]{64}$/.test(sha) ? sha : undefined,
       };

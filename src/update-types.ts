@@ -15,6 +15,8 @@ export type UpdatePhase =
 
 export interface UpdateFile {
   url: string;
+  /** 可选分卷地址（按序下载合并后得到完整安装包，用于 Gitee 100MB 附件上限） */
+  parts?: string[];
   size?: number;
   sha256?: string;
 }
@@ -32,7 +34,7 @@ export interface UpdateManifest {
 export interface UpdateConfig {
   autoCheck: boolean;
   autoDownload: boolean;
-  /** 可选的国内 COS 直连更新源（https://*.myqcloud.com/.../latest.json） */
+  /** 可选的国内直连更新源（腾讯云 COS 或 Gitee 发行版 latest.json） */
   cosFeed?: string;
 }
 
