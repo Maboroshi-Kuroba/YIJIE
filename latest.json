@@ -1,17 +1,17 @@
 {
-  "version": "1.2.6",
-  "pubDate": "2026-12-24",
-  "notes": "修复使用网络加速（Watt Toolkit 等）时更新检查的本地根证书校验失败问题。",
+  "version": "1.2.7",
+  "pubDate": "2026-12-25",
+  "notes": "自动更新新增国内 Gitee 免费直连源（无需加速、分卷自动合并、断线重试与 SHA-256 校验），GitHub 作为兜底。",
   "files": {
     "setup": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.6/YIJIE-1.2.6-Setup.exe",
-      "size": 135011339,
-      "sha256": "4d3d76ed3cdcbd1ac5a36c686c34d588e86aed0f143ef075d5122752d45aaa07"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.7/YIJIE-1.2.7-Setup.exe",
+      "size": 135013066,
+      "sha256": "feec9fdc1c3296220d35227b5cb602c75f324b80d97e9b082216a1b62358cdc0"
     },
     "portable": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.6/YIJIE-1.2.6-Portable.exe",
-      "size": 121681214,
-      "sha256": "eb70bf28d8e24412965e7ff39f7863601999fc88f818429dbc0a3c6f11773cee"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.7/YIJIE-1.2.7-Portable.exe",
+      "size": 121678797,
+      "sha256": "9ff8ed6211d0896f0e866e6cde2ad6279dded151f93524b0e12d27521656f74b"
     }
   }
 }
