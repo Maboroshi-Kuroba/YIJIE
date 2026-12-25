@@ -22,8 +22,8 @@ import {
 } from './src/update-core';
 import type { UpdateConfig, UpdateFile, UpdateLatest, UpdateManifest, UpdateMode, UpdateState } from './src/update-types';
 
-/** 发布时填入已建好的国内直连清单地址（Gitee 发行版或 COS 桶）；留空则仅使用配置文件里的 cosFeed 与 GitHub。 */
-const BUILTIN_CN_FEED = '';
+/** 内置国内免费直连更新源（Gitee 发行版附件），不可用时自动回退 GitHub。 */
+const BUILTIN_CN_FEED = 'https://gitee.com/Maboroshi-Kuroba/yijie';
 const DEFAULT_CONFIG: UpdateConfig = { autoCheck: true, autoDownload: true };
 const CHECK_TIMEOUT_MS = 12000;
 const AUTO_RECHECK_MS = 6 * 60 * 60 * 1000;
@@ -318,6 +318,21 @@ async function downloadHttp(url: string, dest: string, expected: number | undefi
   });
 }
 
+/** Gitee CDN 偶发长连接重置：按分卷从头重试，避免整包重下。 */
+async function downloadWithRetry(url: string, dest: string, expected: number | undefined, onProgress: (received: number, total: number) => void, extraHosts?: ReadonlySet<string>): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try { return await downloadHttp(url, dest, expected, onProgress, extraHosts); }
+    catch (e) {
+      const msg = String((e as Error)?.message ?? e);
+      const transient = /ERR_CONNECTION_RESET|ERR_CONNECTION_CLOSED|ERR_CONNECTION_ABORTED|ERR_NETWORK_CHANGED|ERR_TIMED_OUT|下载连接中断|连接更新源超时/i.test(msg);
+      if (!transient || attempt >= 2) throw e;
+      console.warn(`[update] 下载中断，第 ${attempt + 1} 次重试：${msg}`);
+      await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
+      onProgress(0, expected || 0);
+    }
+  }
+}
+
 async function startDownload(): Promise<UpdateState> {
   if (downloading || state.phase === 'downloaded' || state.phase === 'installing') return state;
   const manifest = checkedManifest;
@@ -380,7 +395,7 @@ async function startDownload(): Promise<UpdateState> {
     const hosts = allowedHosts(loc);
     if (parts.length === 1) {
       if (parts[0].kind !== 'http') throw new Error('更新包地址不是 HTTPS 地址');
-      await downloadHttp(parts[0].url, part, file.size, onProgress, hosts);
+      await downloadWithRetry(parts[0].url, part, file.size, onProgress, hosts);
     } else {
       // Gitee 单附件上限 100MB：按序下载各分卷后流式拼接，最后对完整包做 size + SHA-256 校验
       let baseReceived = 0;
@@ -389,7 +404,7 @@ async function startDownload(): Promise<UpdateState> {
         const seg = `${part}.seg${i}`;
         segFiles.push(seg);
         await fsp.rm(seg, { force: true });
-        await downloadHttp(parts[i].url, seg, undefined, (r, t) => {
+        await downloadWithRetry(parts[i].url, seg, undefined, (r, t) => {
           onProgress(baseReceived + r, file.size || (t ? baseReceived + t : 0));
         }, hosts);
         baseReceived += (await fsp.stat(seg)).size;

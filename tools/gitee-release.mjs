@@ -121,7 +121,7 @@ async function uploadToGitee(manifestFile, uploads, version) {
   if (!release) {
     const body = new URLSearchParams({
       access_token: token, tag_name: tag, name: `YIJIE 弈界 ${version}`,
-      body: `YIJIE 弈界 ${version}（国内直连更新源）`, target_commitish: 'main',
+      body: `YIJIE 弈界 ${version}（国内直连更新源）`, target_commitish: 'master',
     });
     const res = await fetch(`${api}/releases`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
     if (!res.ok) throw new Error(`创建 Gitee Release 失败：HTTP ${res.status} ${await res.text()}`);
