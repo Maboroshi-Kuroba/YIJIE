@@ -1,7 +1,7 @@
 {
   "version": "1.2.9",
   "pubDate": "2026-12-28",
-  "notes": "",
+  "notes": "双面酒馆开牌 3 秒倒计时演出，修复上座 3D 角色遮挡名牌",
   "files": {
     "setup": {
       "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.9/YIJIE-1.2.9-Setup.exe",
