@@ -632,12 +632,13 @@ export function sync3dFigures(cardTable: HTMLElement): void {
     const desiredH = Math.min(196, Math.max(120, tableRect.height * (isTop ? 0.32 : 0.31)));
     let w: number, h: number, x: number, y: number;
     if (role === 'top') {
-      // 对家站在自己名牌正上方，绝不下压牌堆牌背
+      // 对家站在自己名牌正上方：脚底严格对齐名牌上沿，空间不足时向上贴边也绝不下压名牌
       const bottom = nr ? nr.top - 3 : sr.top - 2;
-      h = Math.max(84, Math.min(desiredH, bottom - topLimit));
+      const minTop = Math.max(6, cardBottom + 6);
+      h = Math.max(56, Math.min(desiredH, bottom - minTop));
       w = h * 0.66;
       x = cx - w / 2;
-      y = Math.max(topLimit, bottom - h);
+      y = Math.max(6, bottom - h);
     } else if (role === 'left') {
       // 西家站在座位名牌整块外侧左旁（0 重叠），面朝桌心，不遮名字也不遮牌扇
       const bottom = (nr ? nr.bottom : sr.top + sr.height * 0.5) + 2;
@@ -653,7 +654,9 @@ export function sync3dFigures(cardTable: HTMLElement): void {
       y = bottom - h;
     }
     x = Math.max(6, Math.min(window.innerWidth - w - 6, x));
-    y = Math.max(topLimit, Math.min(window.innerHeight - h - 6, y));
+    y = role === 'top'
+      ? Math.max(6, Math.min(window.innerHeight - h - 6, y))
+      : Math.max(topLimit, Math.min(window.innerHeight - h - 6, y));
     slot.canvas.style.left = `${x.toFixed(1)}px`;
     slot.canvas.style.top = `${y.toFixed(1)}px`;
     slot.canvas.style.width = `${w.toFixed(1)}px`;
