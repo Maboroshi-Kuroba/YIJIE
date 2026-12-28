@@ -1,17 +1,17 @@
 {
-  "version": "1.2.8",
+  "version": "1.2.9",
   "pubDate": "2026-12-28",
-  "notes": "双面酒馆四角色与蛋仔随时掀桌（保持原有花色牌体系）",
+  "notes": "",
   "files": {
     "setup": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.8/YIJIE-1.2.8-Setup.exe",
-      "size": 135101454,
-      "sha256": "952df913ec3937cd3c47ea81de5e3e9c0cdf9651fec661146d8403ae1fc3ae22"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.9/YIJIE-1.2.9-Setup.exe",
+      "size": 135101679,
+      "sha256": "6a8fd4860a43aa9456224068f3667bb3f0a7e95c0e3ccec423b9da6ddd263f9b"
     },
     "portable": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.8/YIJIE-1.2.8-Portable.exe",
-      "size": 121794958,
-      "sha256": "cdd2c887f1e4e9942cc7f0cf1b20779c1dcc6ce1500ab56ae94c63dad4e5fb81"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.9/YIJIE-1.2.9-Portable.exe",
+      "size": 121766224,
+      "sha256": "d61e8837ad44ecd9f540bce1aede06b75a13cebbfb3b9856a1a394c982fddaaf"
     }
   }
 }
