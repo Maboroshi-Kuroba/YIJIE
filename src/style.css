@@ -1960,7 +1960,10 @@ body.card-mode .persona-card { padding: 8px 14px; }
   box-shadow: 0 10px 36px rgba(0,0,0,.55); pointer-events: none; white-space: nowrap;
   animation: tv-call-pop .28s cubic-bezier(.2,1.5,.4,1);
 }
-.tv-call-banner b { font-size: 38px; font-weight: 900; letter-spacing: 5px; color: #ffd76a; text-shadow: 0 3px 0 #7a2b2b, 0 0 18px rgba(255,140,80,.55); animation: tv-call-pulse .65s ease-in-out infinite alternate; }
+.tv-call-banner b { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 38px; font-weight: 900; letter-spacing: 5px; color: #ffd76a; text-shadow: 0 3px 0 #7a2b2b, 0 0 18px rgba(255,140,80,.55); animation: tv-call-pulse .65s ease-in-out infinite alternate; }
+.tv-call-sec { font-size: 18px; font-style: normal; font-weight: 800; letter-spacing: 0; color: #fff; background: #d8452f; border-radius: 999px; padding: 2px 12px; text-shadow: none; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.tv-call-bar { width: 200px; height: 5px; border-radius: 999px; background: rgba(255,255,255,.16); overflow: hidden; margin-top: 2px; }
+.tv-call-bar-fill { display: block; height: 100%; background: linear-gradient(90deg, #ff7a4d, #ffd76a); transition: width .45s linear; }
 @keyframes tv-call-pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
 .tv-call-banner span { font-size: 12px; color: #ffe7c4; }
 @keyframes tv-call-pop { from { opacity: 0; transform: translate(-50%, -50%) scale(.55); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }

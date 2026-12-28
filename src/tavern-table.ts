@@ -4,7 +4,7 @@ import { pokerFace } from './poker-face';
 import { backImage } from './theme';
 import { aiFigureHtml, turnRingHtml, seatAngle } from './table-scene';
 import type { TavernData, TCard, TavernRole } from './games/tavern';
-import { SUITS, isWild, mustChallenge, ROLES, tavern } from './games/tavern';
+import { SUITS, isWild, mustChallenge, ROLES, CALL_TICKS, tavern } from './games/tavern';
 import { t, trDynamic } from './i18n';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -128,8 +128,9 @@ export function renderTavernTable(container: HTMLElement, s: GameState, handlers
     </div>
     <div class="tv-table">
       ${turnRingHtml(d.current, 4)}
-      ${call ? `<div class="tv-call-banner"><b>${esc(t('tav.callBanner'))}</b>
-        <span>${esc(callQuote || t('tav.callPrompt', { who: seatLabel(call.target) }))}</span></div>` : ''}
+      ${call ? `<div class="tv-call-banner"><b>${esc(t('tav.callBanner'))}<em class="tv-call-sec">${esc(t('tav.callSec', { n: Math.ceil(d.callWait / 2) }))}</em></b>
+        <span>${esc(callQuote || t('tav.callPrompt', { who: seatLabel(call.target) }))}</span>
+        <div class="tv-call-bar"><i class="tv-call-bar-fill" style="width:${Math.max(0, Math.round(d.callWait / CALL_TICKS * 100))}%"></i></div></div>` : ''}
       <div class="tv-grid">
         <div class="tv-cell tv-cell-top">${seatView(d, 2)}</div>
         <div class="tv-cell tv-cell-left">${seatView(d, 1)}</div>

@@ -59,6 +59,7 @@ export interface TavernData {
   laiUsed: boolean[];    // 赖皮一次性被动是否已发动
   ghost: boolean[];      // 鬼魂状态
   pendingCall: { challenger: number; target: number } | null;   // 开牌阶段
+  callWait: number;      // 开牌倒计时剩余 tick（每 500ms 一跳，到 0 自动摊牌）
   dealSeq: number;
   rnd: number;
 }
@@ -153,6 +154,7 @@ function dealRound(d: TavernData, start: number) {
   d.reveal = null;
   d.revealDismissed = false;
   d.pendingCall = null;
+  d.callWait = 0;
   d.peekOpen = [false, false, false, false];
   d.peekMode = false;
   d.peekView = null;
@@ -168,7 +170,7 @@ function fresh(seed = Date.now(), pick: TavernRole | 'choose' = 'goose'): Tavern
     impostor: -1, roles: ['goose', 'shark', 'bean', 'egg'], chooseRole: null,
     skillLeft: [2, 2, 0, 2], peekOpen: [false, false, false, false], peekMode: false,
     peekView: null, laiUsed: [false, false, false, false], ghost: [false, false, false, false],
-    pendingCall: null, dealSeq: 0, rnd: seed >>> 0 || 1,
+    pendingCall: null, callWait: 0, dealSeq: 0, rnd: seed >>> 0 || 1,
   };
   d.ammo = d.alive.map(() => {
     const a = [0, 0, 1];
@@ -262,27 +264,39 @@ export function tavernFlip(s: GameState, seat: number): GameState {
   return withData(s, d, `${seatName(seat)} 掀桌！全员重新发牌`);
 }
 
-/** 发起开牌：先进入开牌阶段，被开者若是鲨鱼/蛋仔还有技能则可打断。 */
+/** 开牌倒计时：6 个 500ms tick = 3 秒，期间可磕头/掀桌，到点自动摊牌。 */
+export const CALL_TICKS = 6;
+
+/** 发起开牌：统一进入开牌阶段并起倒计时，不瞬间结算。 */
 export function tavernCall(s: GameState, seat: number): GameState {
   const d = s.data as TavernData;
   if (d.phase !== 'play' || d.current !== seat || !d.alive[seat] || !d.lastPlay) return s;
   const target = d.lastPlay.seat;
   if (target === seat || !d.alive[target]) return s;
-  const canBeg = d.roles[target] === 'shark' && d.skillLeft[target] > 0 && d.alive.filter(Boolean).length > 2;
-  const canFlip = d.roles[target] === 'egg' && d.skillLeft[target] > 0;
-  if (!canBeg && !canFlip) return tavernChallenge(s, seat);
   d.pendingCall = { challenger: seat, target };
   d.phase = 'call';
+  d.callWait = CALL_TICKS;
   d.current = target;
   d.peekMode = false;
   d.peekView = null;
-  // 蛋仔随时能掀桌：哪怕开的是别人（尤其自己的对家）
-  for (let aiSeat = 1; aiSeat <= 3; aiSeat++) {
-    if (aiSeat === target || !d.alive[aiSeat] || d.roles[aiSeat] !== 'egg' || d.skillLeft[aiSeat] <= 0) continue;
-    const partner = target === (aiSeat + 2) % 4;
-    if (rand(d) < (partner ? 0.85 : 0.35)) return tavernFlip(s, aiSeat);
-  }
   return withData(s, d, `开牌阶段：${seatName(target)} 可磕头求饶或掀桌`);
+}
+
+/** 推进开牌倒计时：中途 AI 蛋仔可抢掀桌，倒计时归零自动摊牌。 */
+export function tavernTick(s: GameState): GameState {
+  const d = s.data as TavernData;
+  if (d.phase !== 'call' || !d.pendingCall) return s;
+  if (d.callWait === CALL_TICKS - 3) {
+    const { target } = d.pendingCall;
+    // 蛋仔随时能掀桌：哪怕开的是别人（尤其自己的对家）
+    for (let aiSeat = 1; aiSeat <= 3; aiSeat++) {
+      if (aiSeat === target || !d.alive[aiSeat] || d.roles[aiSeat] !== 'egg' || d.skillLeft[aiSeat] <= 0) continue;
+      const partner = target === (aiSeat + 2) % 4;
+      if (rand(d) < (partner ? 0.85 : 0.35)) return tavernFlip(s, aiSeat);
+    }
+  }
+  if (d.callWait > 1) return { ...s, data: { ...d, callWait: d.callWait - 1 } };
+  return tavernChallenge(s, d.pendingCall.challenger);
 }
 
 /** 鲨鱼磕头：在开牌阶段取消开牌，不摊牌也不吃枪。双人单挑时不可用。 */
@@ -293,6 +307,7 @@ export function tavernBeg(s: GameState, seat: number): GameState {
   d.skillLeft[seat]--;
   const challenger = d.pendingCall.challenger;
   d.pendingCall = null;
+  d.callWait = 0;
   d.phase = 'play';
   d.current = nextPlayable(d, challenger);
   return withData(s, d, `${seatName(seat)} 磕头求饶，取消开牌`);
@@ -339,6 +354,7 @@ export function tavernChallenge(s: GameState, seat: number): GameState {
   const target = d.lastPlay.seat;
   if (target === seat) return s;    // 不能开自己的牌
   d.pendingCall = null;
+  d.callWait = 0;
   const cards = d.lastPlay.cards;
   const ok = !cards.every(c => isTheme(c, d.theme));   // 有非主题且非万能牌 → 开牌成功
   const punished = ok ? target : seat;
@@ -414,7 +430,7 @@ export function tavernAiStep(s: GameState, seat: number, level: AiLevel): GameSt
       const bluff = d.lastPlay ? !d.lastPlay.cards.every(c => isTheme(c, d.theme)) : false;
       if (bluff || rand(d) < (level === 'beginner' ? 0.3 : 0.6)) return tavernBeg(s, seat);
     }
-    return tavernChallenge(s, d.pendingCall.challenger);
+    return s;   // 接受开牌由倒计时到点统一结算，留出「开牌!!」演出时间
   }
   if (d.phase !== 'play' || d.current !== seat) return s;
   if (d.roles[seat] === 'goose' && !d.peekOpen[seat] && d.skillLeft[seat] > 0 && d.lastPlay && rand(d) < 0.65) {

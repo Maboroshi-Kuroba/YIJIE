@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {
   tavern, tavernInit, tavernChooseRole, tavernPlay, tavernCall, tavernChallenge,
   tavernBeg, tavernFlip, tavernPeek, tavernNext, tavernRestart, tavernSelect,
-  tavernAiStep, isTheme, isWild, mustChallenge, ROLES, type TavernData, type TavernRole, type TCard,
+  tavernAiStep, tavernTick, CALL_TICKS, isTheme, isWild, mustChallenge, ROLES, type TavernData, type TavernRole, type TCard,
 } from '../src/games/tavern';
 import type { GameState } from '../src/types';
 import { games } from '../src/games/index';
@@ -307,13 +307,49 @@ const noBean = (d: TavernData): TavernData => { d.roles = ['goose', 'shark', 'eg
     cd.skillLeft = [2, 2, 2, 2]; cd.current = 0;
     cd.lastPlay = { seat: 3, cards: [card('x', cd.theme === 0 ? 1 : 0, 6)] };
     cd.ammo[3] = [0, 0, 1];
-    const called = tavernCall({ ...b, data: cd }, 0);
+    let called = tavernCall({ ...b, data: cd }, 0);
+    for (let t = 0; t < CALL_TICKS && (called.data as TavernData).phase === 'call'; t++) called = tavernTick(called);
     const fd2 = called.data as TavernData;
     if (fd2.phase === 'play' && fd2.skillLeft[1] === 1) aiFlipped++;
-    assert.ok(fd2.phase === 'play' || fd2.phase === 'call', '开牌或掀桌后状态合法');
+    assert.ok(fd2.phase === 'play' || fd2.phase === 'reveal' || fd2.phase === 'over', '开牌倒计时结束后状态合法');
   }
   assert.ok(aiFlipped >= 15, `AI 蛋仔应经常在别人开对家牌时掀桌，实际 ${aiFlipped}/30`);
   console.log('tavern: egg flip table anytime ok');
+}
+
+// 3h. 开牌倒计时：统一起 3 秒倒计时，期间不摊牌，到点才结算；接受开牌可提前，磕头可打断
+{
+  const base = tavernInit(107);
+  const d = noBean(structuredClone(base.data as TavernData));
+  d.roles = ['goose', 'goose', 'goose', 'goose'];
+  d.current = 0;
+  d.lastPlay = { seat: 3, cards: [card('x', d.theme === 0 ? 1 : 0, 5)] };
+  d.ammo[3] = [0, 0, 1];
+  const raw = structuredClone(d);
+  const called = tavernCall({ ...base, data: structuredClone(raw) }, 0);
+  let cur = called;
+  assert.equal((cur.data as TavernData).phase, 'call', '开牌先进入倒计时，不瞬间结算');
+  assert.equal((cur.data as TavernData).callWait, CALL_TICKS, '倒计时取满 6 tick');
+  for (let i = 0; i < CALL_TICKS - 1; i++) {
+    cur = tavernTick(cur);
+    const cd = cur.data as TavernData;
+    assert.equal(cd.phase, 'call', `第 ${i + 1} tick 仍在开牌阶段`);
+    assert.equal(cd.reveal, null, '倒计时期间不提前摊牌');
+  }
+  const done = tavernTick(cur);
+  assert.notEqual((done.data as TavernData).phase, 'call', '倒计时归零自动摊牌');
+  assert.ok((done.data as TavernData).reveal, '产生摊牌结果');
+  assert.equal((done.data as TavernData).callWait, 0);
+  const early = tavernChallenge(called, 0);
+  assert.ok((early.data as TavernData).reveal, '接受开牌可提前摊牌');
+  const sd = structuredClone(raw);
+  sd.roles = ['goose', 'goose', 'goose', 'shark'];
+  sd.skillLeft = [2, 2, 2, 2];
+  const sc = tavernCall({ ...base, data: sd }, 0);
+  const begged = tavernBeg(tavernTick(sc), 3);
+  assert.equal((begged.data as TavernData).phase, 'play', '倒计时中磕头可打断');
+  assert.equal((begged.data as TavernData).reveal, null);
+  console.log('tavern: reveal countdown ok');
 }
 
 // 4. 完整自动对局：AI 出牌/开牌/技能交替，最终剩一人并结算
@@ -323,6 +359,7 @@ const noBean = (d: TavernData): TavernData => { d.roles = ['goose', 'shark', 'eg
   while (st.status === 'playing' && steps < 600) {
     const d = st.data as TavernData;
     if (d.phase === 'reveal') st = tavernNext(st);
+    else if (d.phase === 'call') st = tavernTick(st);
     else st = tavernAiStep(st, d.current, 'master');
     steps++;
   }
@@ -409,7 +446,7 @@ const noBean = (d: TavernData): TavernData => { d.roles = ['goose', 'shark', 'eg
       const d = s.data as TavernData;
       if (d.phase === 'reveal') s = tavernNext(s);
       else if (d.phase === 'over') break;
-      else if (d.phase === 'call') s = d.current === 0 ? tavernChallenge(s, d.pendingCall!.challenger) : tavernAiStep(s, d.current, 'normal');
+      else if (d.phase === 'call') s = tavernTick(s);
       else s = d.current === 0 ? tavernPlay(s, 0, d.selected.length ? d.selected : d.hands[0].length ? [0] : [])
         : tavernAiStep(s, d.current, 'normal');
       assert.equal((s.data as TavernData).impostor, first, `种子 ${seed} 第 ${i + 1} 步双面人换了座位`);
@@ -421,7 +458,7 @@ const noBean = (d: TavernData): TavernData => { d.roles = ['goose', 'shark', 'eg
   for (let step = 0; step < 600 && (s.data as TavernData).phase !== 'over'; step++) {
     const d = s.data as TavernData;
     if (d.phase === 'reveal') s = tavernNext(s);
-    else if (d.phase === 'call') s = d.current === 0 ? tavernChallenge(s, d.pendingCall!.challenger) : tavernAiStep(s, d.current, 'normal');
+    else if (d.phase === 'call') s = tavernTick(s);
     else if (d.current === 0) s = tavernPlay(s, 0, d.hands[0].length ? [0] : []);
     else s = tavernAiStep(s, d.current, 'normal');
   }

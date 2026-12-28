@@ -6,7 +6,7 @@ import { isVoiceEnabled, setVoiceEnabled, speakLine, voiceSupported } from './vo
 import { ddAiStep } from './doudizhu-ai';
 import { unoAiStep } from './uno-ai';
 import { gdAiStep } from './guandan-ai';
-import { tavernAiStep } from './games/tavern';
+import { tavernAiStep, tavernTick, CALL_TICKS } from './games/tavern';
 import { renderCardTable, renderUnoTable, renderGuandanTable, unoCard } from './card-table';
 import { renderTavernTable } from './tavern-table';
 import { pokerFace } from './poker-face';
@@ -87,6 +87,31 @@ let ddToken = 0;
 
 /* ---------------- 斗地主：玩家操作 + AI 自动走子 ---------------- */
 function cancelDdAi() { ddToken++; window.clearTimeout(ddTimer); ddTimer = 0; }
+
+let tvCallTimer = 0;
+/** 双面酒馆开牌倒计时：每 500ms 推进一 tick，期间只更新横幅秒数与进度条，到点才摊牌。 */
+function syncTavernCallTimer() {
+  if (tvCallTimer) { window.clearInterval(tvCallTimer); tvCallTimer = 0; }
+  if (game.id !== 'tavern' || state.status !== 'playing') return;
+  if ((state.data as TavernData).phase !== 'call' || !(state.data as TavernData).pendingCall) return;
+  tvCallTimer = window.setInterval(() => {
+    if (game.id !== 'tavern' || state.status !== 'playing' || (state.data as TavernData).phase !== 'call') {
+      syncTavernCallTimer(); return;
+    }
+    const next = tavernTick(state);
+    const nd = next.data as TavernData;
+    if (nd.phase === 'call') {
+      state = next;
+      const sec = cardTableEl.querySelector<HTMLElement>('.tv-call-sec');
+      if (sec) sec.textContent = t('tav.callSec', { n: Math.ceil(nd.callWait / 2) });
+      const bar = cardTableEl.querySelector<HTMLElement>('.tv-call-bar-fill');
+      if (bar) bar.style.width = `${Math.max(0, Math.round(nd.callWait / CALL_TICKS * 100))}%`;
+    } else {
+      syncTavernCallTimer();
+      ddApply(() => next);
+    }
+  }, 500);
+}
 
 function ddApply(fn: () => GameState, allowFinished = false) {
   if (reviewIndex >= 0) { toast('复盘模式下不可操作，请先「退出复盘」'); return; }
@@ -264,6 +289,7 @@ function renderCard() {
       deckTotal, deckLeft, deckAnchor, flipCard, flipAnchor,
     });
   }
+  syncTavernCallTimer();
 }
 
 /* ---------------- 人机对弈 ---------------- */
