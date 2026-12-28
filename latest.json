@@ -1,17 +1,17 @@
 {
-  "version": "1.2.9",
+  "version": "1.2.10",
   "pubDate": "2026-12-28",
-  "notes": "双面酒馆开牌 3 秒倒计时演出，修复上座 3D 角色遮挡名牌",
+  "notes": "清理双面酒馆解释性文案",
   "files": {
     "setup": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.9/YIJIE-1.2.9-Setup.exe",
-      "size": 135101679,
-      "sha256": "6a8fd4860a43aa9456224068f3667bb3f0a7e95c0e3ccec423b9da6ddd263f9b"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.10/YIJIE-1.2.10-Setup.exe",
+      "size": 135101618,
+      "sha256": "4dae40b3c72ca05befe62226b10e9dc6e7467bbc99c21951e9c30f8f26675962"
     },
     "portable": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.9/YIJIE-1.2.9-Portable.exe",
-      "size": 121766224,
-      "sha256": "d61e8837ad44ecd9f540bce1aede06b75a13cebbfb3b9856a1a394c982fddaaf"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.10/YIJIE-1.2.10-Portable.exe",
+      "size": 121821063,
+      "sha256": "51db1110272d87e9112109ab4ffa7a0fd9ca127f89f315b192a949be3b0a67c9"
     }
   }
 }
