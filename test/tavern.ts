@@ -40,16 +40,15 @@ const noBean = (d: TavernData): TavernData => { d.roles = ['goose', 'shark', 'eg
   const d = s.data as TavernData;
   assert.deepEqual(d.hands.map(h => h.length), [5, 5, 5, 5]);
   assert.ok(d.theme >= 0 && d.theme <= 2, '主题不能是方片');
-  const all = d.hands.flat();
-  assert.equal(all.length, 20, '四人各 5 张，20 张身份牌全发完');
-  assert.equal(new Set(all.map(c => c.id)).size, 20, '手牌无重复');
-  assert.deepEqual([0, 1, 2, 3].map(s => all.filter(c => c.suit === s).length), [6, 6, 6, 2], '官方牌池 6/6/6/2');
-  assert.ok(all.every(c => !isWild(c) || c.suit === 3));
+  assert.equal(new Set(d.hands.flat().map(c => c.id)).size, 20, '手牌无重复');
+  assert.ok(d.hands.flat().every(c => !isWild(c) || c.suit === 3));
   for (const a of d.ammo) {
     assert.equal(a.length, 3);
     assert.equal(a.filter(x => x === 1).length, 1, '每座恰好一发实弹');
   }
-  console.log('tavern: official 20-card deal & ammo ok');
+  const wilds = d.hands.flat().filter(isWild).length;
+  assert.ok(wilds < 6, `方片应明显更少，本局出现 ${wilds} 张`);
+  console.log('tavern: initial deal & ammo ok');
 }
 
 // 2. 出牌：1~3 张，超量/空选拒绝，出完牌轮到下家

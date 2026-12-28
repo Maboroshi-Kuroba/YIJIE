@@ -1,64 +1,22 @@
-/** 双面酒馆专用牌桌：官方 20 张身份牌、四选一角色、开牌阶段与结算（全量中英日 i18n）。 */
+/** 双面酒馆专用牌桌：四选一角色、技能、本轮主题、开牌阶段与结算（全量中英日 i18n）。 */
 import type { GameState } from './types';
+import { pokerFace } from './poker-face';
 import { backImage } from './theme';
 import { aiFigureHtml, turnRingHtml, seatAngle } from './table-scene';
 import type { TavernData, TCard, TavernRole } from './games/tavern';
-import { isWild, mustChallenge, ROLES, tavern } from './games/tavern';
+import { SUITS, isWild, mustChallenge, ROLES, tavern } from './games/tavern';
 import { t, trDynamic } from './i18n';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const face = tavernFace;
 
 const seatLabel = (seat: number) => (seat === 0 ? t('tav.you') : t(`tav.seat${seat}`));
 const suitLabel = (idx: number) => t(`tav.suit${idx}`);
 const roleLabel = (r: TavernRole) => t(`tav.role.${r}`);
 const skillLabel = (r: TavernRole) => t(`tav.skill.${r}`);
 
-const FACE_STYLE = [
-  { dark: '#3b0d16', light: '#8e1b2c', accent: '#ff7788', tag: 'I' },  // 内鬼
-  { dark: '#0d2b3d', light: '#1a6e8c', accent: '#7be5ff', tag: 'C' },  // 船员
-  { dark: '#2a1742', light: '#5d3892', accent: '#d7b4ff', tag: 'N' },  // 中立
-  { dark: '#573d0b', light: '#c39424', accent: '#fff0a8', tag: 'W' },  // 万能
-];
-const THEME_COLOR = ['#ff8595', '#8ae6ff', '#d9b8ff'];
-
-/** 官方身份牌：内鬼 / 船员 / 中立 / 万能，矢量绘制，不显示点数。 */
-export function tavernFace(c: TCard, mini = false): string {
-  const st = FACE_STYLE[c.suit] ?? FACE_STYLE[0];
-  const label = esc(suitLabel(c.suit));
-  const icon = c.suit === 0
-    // 内鬼：尖角 + 獠牙
-    ? `<path d="M18 36 L21 19 L30 29 Q35 27 40 29 L49 19 L52 36" fill="none" stroke="${st.accent}" stroke-width="3" stroke-linejoin="round"/>
-       <path d="M23 38 Q35 31 47 38 L45 56 Q35 65 25 56 Z" fill="${st.accent}" fill-opacity=".18" stroke="${st.accent}" stroke-width="2"/>
-       <ellipse cx="30" cy="44" rx="3" ry="2.6" fill="${st.accent}"/><ellipse cx="40" cy="44" rx="3" ry="2.6" fill="${st.accent}"/>
-       <path d="M29 55 L32 59 L35 55 L38 59 L41 55" fill="none" stroke="${st.accent}" stroke-width="2" stroke-linecap="round"/>`
-    : c.suit === 1
-    // 船员：宇航头盔
-    ? `<path d="M35 26 L35 20 M41 20 L29 20" stroke="${st.accent}" stroke-width="2.4" stroke-linecap="round"/>
-       <circle cx="35" cy="46" r="17" fill="${st.accent}" fill-opacity=".12" stroke="${st.accent}" stroke-width="2.6"/>
-       <rect x="24" y="39" width="22" height="13" rx="6.5" fill="${st.accent}" fill-opacity=".45" stroke="${st.accent}" stroke-width="1.6"/>
-       <path d="M27 58 Q35 63 43 58" fill="none" stroke="${st.accent}" stroke-width="2" stroke-linecap="round"/>`
-    : c.suit === 2
-    // 中立：双面面具
-    ? `<path d="M21 34 Q35 27 49 34 L48 52 Q35 66 22 52 Z" fill="${st.accent}" fill-opacity=".15" stroke="${st.accent}" stroke-width="2.4"/>
-       <path d="M26 42 Q30 39 33 42 M37 42 Q40 39 44 42" fill="none" stroke="${st.accent}" stroke-width="2" stroke-linecap="round"/>
-       <text x="35" y="56" text-anchor="middle" font-size="15" font-weight="800" fill="${st.accent}" font-family="system-ui,sans-serif">?</text>`
-    // 万能：八芒星
-    : `<path d="M35 24 L39.5 39.5 L55 44 L39.5 48.5 L35 64 L30.5 48.5 L15 44 L30.5 39.5 Z" fill="${st.accent}" fill-opacity=".35" stroke="${st.accent}" stroke-width="2"/>
-       <circle cx="21" cy="28" r="2" fill="${st.accent}"/><circle cx="49" cy="60" r="2" fill="${st.accent}"/>`;
-  return `<div class="dd-card face tv-card-face${isWild(c) ? ' gold' : ''}${mini ? ' mini' : ''}">
-    <svg viewBox="0 0 70 100" preserveAspectRatio="xMidYMid meet">
-      <defs><linearGradient id="tvg${c.suit}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="${st.light}"/><stop offset="1" stop-color="${st.dark}"/>
-      </linearGradient></defs>
-      <rect x="2" y="2" width="66" height="96" rx="7" fill="url(#tvg${c.suit})" stroke="${st.accent}" stroke-width="2"/>
-      <rect x="6" y="6" width="58" height="88" rx="4" fill="none" stroke="${st.accent}" stroke-opacity=".35" stroke-width="1"/>
-      <text x="11" y="18" font-size="10" font-weight="800" fill="${st.accent}" font-family="system-ui,sans-serif">${st.tag}</text>
-      ${icon}
-      <rect x="7" y="75" width="56" height="17" rx="3" fill="#000" fill-opacity=".38"/>
-      <text x="35" y="87.5" text-anchor="middle" font-size="${label.length > 6 ? 7.6 : 9.5}" font-weight="800" fill="${st.accent}" font-family="system-ui,sans-serif">${label}</text>
-    </svg>
-  </div>`;
+function face(c: TCard, mini = false): string {
+  // 双面酒馆只看花色（主题花色 / 方片万能），点数没有作用，牌面只画花色不画点数
+  return pokerFace({ rank: c.rank === 1 ? 14 : c.rank, suit: c.suit, gold: isWild(c), mini, suitOnly: true });
 }
 
 function ammoView(d: TavernData, seat: number): string {
@@ -145,9 +103,9 @@ export function renderTavernTable(container: HTMLElement, s: GameState, handlers
   const playable = d.phase === 'play' && d.current === 0 && !forced;
   const last = d.lastPlay;
   const reveal = d.reveal;
-  const order = d.selected.map((idx, i) => `<span class="tv-pick"><b>${i + 1}</b>${face(d.hands[0][idx], true)}</span>`).join('');
-  // 官方牌池 20 张：内鬼6 / 船员6 / 中立6 / 万能2；发牌时每人 5 张，出牌不回堆
-  const drawLeft = Math.max(0, 20 - 5 * d.alive.filter(Boolean).length);
+  const order = d.selected.map((idx, i) => `<span class="tv-pick"><b>${i + 1}</b>${face(d.hands[0][idx])}</span>`).join('');
+  // 整副牌 13×3 + 方片 7 = 46 张；每轮发出 5 张/家，并从牌堆翻开 1 张定主题，余下留在牌堆
+  const drawLeft = Math.max(0, 46 - d.hands.reduce((a, h) => a + h.length, 0) - 1);
   const backAlt = esc(t('tav.cardBack'));
   const call = d.phase === 'call' ? d.pendingCall : null;
   const callQuote = call ? (call.target === 0 ? '' : d.roles[call.target] === 'shark' ? t('tav.begQuote') : d.roles[call.target] === 'egg' ? t('tav.flipQuote') : '') : '';
@@ -164,7 +122,7 @@ export function renderTavernTable(container: HTMLElement, s: GameState, handlers
 
   container.innerHTML = `
     <div class="tv-bar">
-      <span class="tv-theme">${esc(t('tav.theme'))} <b style="color:${THEME_COLOR[d.theme] ?? '#f4e7c4'}">${esc(suitLabel(d.theme))}</b></span>
+      <span class="tv-theme">${esc(t('tav.theme'))} <b style="color:${d.theme === 1 ? '#ff8a8a' : '#f4e7c4'}">${SUITS[d.theme]} ${esc(suitLabel(d.theme))}</b></span>
       <span class="tv-note">${esc(t('tav.note'))}</span>
       <span class="tv-remain">${esc(t('tav.alive', { n: d.alive.filter(Boolean).length }))}</span>
     </div>
@@ -225,7 +183,7 @@ export function renderTavernTable(container: HTMLElement, s: GameState, handlers
         ? esc(t('tav.endSurvive', { who: seatLabel(d.winner) }))
         : reveal.ok ? esc(t('tav.revealWin')) : esc(t('tav.revealLose'))}</div>
       <div class="tv-reveal-cards">${reveal.cards.map(c => face(c, true)).join('')}</div>
-      <div class="tv-reveal-detail">${reveal.cards.map(c => esc(suitLabel(c.suit))).join(' ')}｜${esc(t('tav.themeShort', { suit: suitLabel(d.theme) }))}</div>
+      <div class="tv-reveal-detail">${reveal.cards.map(c => SUITS[c.suit]).join(' ')}｜${esc(t('tav.themeShort', { suit: `${SUITS[d.theme]} ${suitLabel(d.theme)}` }))}</div>
       <div class="tv-shot ${reveal.live ? 'safe' : reveal.revived ? 'revived' : 'hit'}">${esc(reveal.revived ? t('tav.soulQuote') : t(reveal.live ? 'tav.blankSurvive' : 'tav.liveHit'))}</div>
       ${d.phase === 'over' ? `<div class="tv-reveal-final">${esc(trDynamic(s.message))}</div>` : ''}
       <div class="tv-reveal-actions">

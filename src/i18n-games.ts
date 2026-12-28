@@ -300,20 +300,20 @@ export const GAME_TEXT: Record<string, { en: GameI18n; ja: GameI18n }> = {
     ] },
   },
   tavern: {
-    en: { name: 'Two-Faced Tavern', desc: '20 identity cards, 5 each; bluff, reveal, risk the revolver.', rules: [
-      'Deck of 20: 6 Impostor, 6 Crew, 6 Neutral, 2 Wild. Every round is reshuffled and 4 players get 5 cards each; only card type matters.',
-      'Each round picks one of Impostor/Crew/Neutral as the theme card; Wild counts as any theme. Play 1–3 cards counter-clockwise; off-theme cards are allowed.',
-      'Challenge the previous player when you suspect off-theme cards: if any card is neither theme nor Wild, the challenger wins and the previous player takes the shot; otherwise the challenger takes it.',
+    en: { name: 'Two-Faced Tavern', desc: 'Diamond is wild; 5 cards each; risk the revolver on every challenge.', rules: [
+      'Each of 4 players gets 5 cards; only suits matter (ranks are ignored). Diamonds are wild and rarer in the deck.',
+      'Each round picks a non-diamond theme suit (Spade/Heart/Club). Play 1–3 cards counter-clockwise; off-theme cards are allowed and can be challenged.',
+      'Challenge the previous player when you suspect off-theme cards: if any card is neither theme nor Diamond, the challenger wins and the previous player takes the shot; otherwise the challenger takes it.',
       'Punishment is one revolver pull: 3 chambers, 2 blanks and 1 live round, hidden from everyone including the owner. Blank = survive, live = eliminated.',
       'Pick 1 of 4 roles: Goose Peek (name a player to see their hand; unlimited in the same round, 2 activations), Shark Beg (cancel a reveal against you; 2 uses, disabled in 1v1), Bean Sneak (only passive: first lethal shot turns you into a ghost; 1 use), Egg Flip Table (flip anytime, even during someone else\'s reveal, for a full redeal; 2 uses).',
       'Players with an empty hand are skipped; a new deal happens only when all players are out of cards.',
       'If only one player still has cards, they must challenge the previous player\'s last play.',
       'Last survivor wins; elimination order determines the remaining places.',
     ] },
-    ja: { name: '双面酒館（ふたつ顔の酒場）', desc: '20 枚の陣営札を各 5 枚。駆け引きと開牌勝負。', rules: [
-      '山札は 20 枚：インポスター6・クルー6・ニュートラル6・ワイルド2。毎ラウンド洗い直し、4 人に各 5 枚配る。点数は無関係。',
-      '各ラウンドでインポスター／クルー／ニュートラルのいずれかをテーマ牌に決定。ワイルドはどのテーマでも有効。反時計回りに 1〜3 枚出し、テーマ外の札も混ぜられる。',
-      '前家の札に疑いがあれば「開牌」。テーマでもワイルドでもない札が 1 枚でもあれば前家が罰、すべて有効なら開牌した本人が罰。',
+    ja: { name: '双面酒館（ふたつ顔の酒場）', desc: 'ダイヤはワイルド。各 5 枚、開牌ごとに銃を引く。', rules: [
+      '4 人に各 5 枚。点数は無関係でスートのみ比較。ダイヤはワイルドだが枚数が少ない。',
+      '各ラウンドでダイヤ以外のテーマスート（スペード／ハート／クラブ）を決定。反時計回りに 1〜3 枚出し、テーマ外の札も出せる。',
+      '前家の札に疑いがあれば「開牌」。テーマでもダイヤでもない札が 1 枚でもあれば前家が罰、すべてテーマ（ダイヤ含む）なら開牌した本人が罰。',
       '罰は 1 発のロシアンルーレット：3 発中 2 空弾・1 実弾、本人にも内容は秘密。空弾は生存、実弾は脱落。',
       '4 役から 1 つ選択：ガチョウ「覗き見」（相手の手札を確認、同ラウンド内は何度でも・全体で2回）、サメ「土下座」（開牌を取り消す・2回、1対1では不可）、小豆ちゃん「ずる賢い」（唯一のパッシブ、初の実弾で幽霊になって続行・1回）、タマゴ「卓返し」（他人の開牌中でもいつでも発動し全員再配り・2回）。',
       '手札が尽きた家は飛ばし、全員が出し切ったときのみ再配り。',
