@@ -1,17 +1,17 @@
 {
-  "version": "1.2.7",
-  "pubDate": "2026-12-25",
-  "notes": "自动更新新增国内 Gitee 免费直连源（无需加速、分卷自动合并、断线重试与 SHA-256 校验），GitHub 作为兜底。",
+  "version": "1.2.8",
+  "pubDate": "2026-12-28",
+  "notes": "",
   "files": {
     "setup": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.7/YIJIE-1.2.7-Setup.exe",
-      "size": 135013066,
-      "sha256": "feec9fdc1c3296220d35227b5cb602c75f324b80d97e9b082216a1b62358cdc0"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.8/YIJIE-1.2.8-Setup.exe",
+      "size": 135101454,
+      "sha256": "952df913ec3937cd3c47ea81de5e3e9c0cdf9651fec661146d8403ae1fc3ae22"
     },
     "portable": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.7/YIJIE-1.2.7-Portable.exe",
-      "size": 121678797,
-      "sha256": "9ff8ed6211d0896f0e866e6cde2ad6279dded151f93524b0e12d27521656f74b"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.8/YIJIE-1.2.8-Portable.exe",
+      "size": 121794958,
+      "sha256": "cdd2c887f1e4e9942cc7f0cf1b20779c1dcc6ce1500ab56ae94c63dad4e5fb81"
     }
   }
 }

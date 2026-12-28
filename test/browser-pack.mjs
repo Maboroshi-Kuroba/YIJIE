@@ -69,7 +69,12 @@ console.log('INFO', JSON.stringify(info));
 
 // 打开一个游戏并验证牌桌渲染；按 Esc 退出沉浸态，让角色资料卡可见
 await js(`document.querySelector('.home-card[data-game="tavern"]')?.click(); 'ok'`);
-await sleep(800);
+await sleep(500);
+// 双面酒馆先四选一角色，再跳过发牌演出进入牌桌
+await js(`document.querySelector('[data-action="choose:goose"]')?.click(); 'ok'`);
+await sleep(400);
+await js(`document.querySelector('.deal-scene')?.click(); 'ok'`);
+await sleep(400);
 const escBase = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 };
 await cmd('Input.dispatchKeyEvent', { type: 'keyDown', ...escBase });
 await cmd('Input.dispatchKeyEvent', { type: 'keyUp', ...escBase });
