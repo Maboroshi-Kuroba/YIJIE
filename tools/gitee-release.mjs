@@ -135,7 +135,7 @@ async function uploadToGitee(manifestFile, uploads, version) {
     const form = new FormData();
     form.append('access_token', token);
     form.append('file', new Blob([fs.readFileSync(file)]), name);
-    const res = await fetch(`${api}/releases/${release.id}/upload_file`, { method: 'POST', body: form });
+    const res = await fetch(`${api}/releases/${release.id}/attach_files`, { method: 'POST', body: form });
     if (!res.ok) throw new Error(`上传 ${name} 失败：HTTP ${res.status} ${await res.text()}`);
     console.log('已上传：', name);
   }
