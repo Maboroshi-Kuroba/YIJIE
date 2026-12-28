@@ -97,8 +97,8 @@ const ZH: Dict = {
   'im.suit': '玩花色开关',
   'im.expand': '展开游戏规则与工具',
 
-  'tav.theme': '本轮主题',
-  'tav.note': '只看花色，点数无影响 · 方片 ♦ 万能（牌堆里更少）· 逆时针每人出 1~3 张 · 可开上家的牌赌一枪',
+  'tav.theme': '本轮主题牌',
+  'tav.note': '内鬼 6 · 船员 6 · 中立 6 · 万能 2 · 逆时针每人出 1~3 张 · 可掺假牌，开牌赌一枪',
   'tav.alive': '场上 {n} 人',
   'tav.you': '你',
   'tav.seat1': '西家',
@@ -129,10 +129,10 @@ const ZH: Dict = {
   'tav.liveHit': '实弹 · 淘汰！',
   'tav.viewTable': '看最后牌桌',
   'tav.closeTable': '关闭看牌桌',
-  'tav.suit0': '黑桃',
-  'tav.suit1': '红心',
-  'tav.suit2': '梅花',
-  'tav.suit3': '方片',
+  'tav.suit0': '内鬼',
+  'tav.suit1': '船员',
+  'tav.suit2': '中立',
+  'tav.suit3': '万能',
   'tav.chooseTitle': '选择你的角色',
   'tav.chooseHint': '四选一 · 三个 AI 各得其余角色',
   'tav.role.goose': '大鹅',
@@ -146,7 +146,7 @@ const ZH: Dict = {
   'tav.skillDesc.goose': '指定一人伸长脖子看他的手牌；同一轮不限次，共 2 次发动机会',
   'tav.skillDesc.shark': '被开牌时可求饶取消开牌；2 次，单挑不可用',
   'tav.skillDesc.bean': '唯一被动：首次被击杀变鬼魂继续打牌；1 次',
-  'tav.skillDesc.egg': '强制全场重新发牌；2 次',
+  'tav.skillDesc.egg': '随时可发动（包括别人开牌时），强制全场重新发牌；2 次',
   'tav.left': '剩 {n} 次',
   'tav.ghost': '鬼魂',
   'tav.callBanner': '开牌!!',
@@ -295,8 +295,8 @@ const EN: Dict = {
   'im.suit': 'Suit play toggle',
   'im.expand': 'Open game tools',
 
-  'tav.theme': 'Theme Suit',
-  'tav.note': 'Suits only, ranks ignored · ♦ Diamonds are wild (rarer) · Counter-clockwise, play 1–3 cards · Call the previous play',
+  'tav.theme': 'Theme Card',
+  'tav.note': '6 Impostor · 6 Crew · 6 Neutral · 2 Wild · Counter-clockwise, play 1–3 cards · Bluff & call',
   'tav.alive': '{n} players left',
   'tav.you': 'You',
   'tav.seat1': 'West',
@@ -327,10 +327,10 @@ const EN: Dict = {
   'tav.liveHit': 'Live Round · Eliminated!',
   'tav.viewTable': 'View Final Table',
   'tav.closeTable': 'Close & View Table',
-  'tav.suit0': 'Spades',
-  'tav.suit1': 'Hearts',
-  'tav.suit2': 'Clubs',
-  'tav.suit3': 'Diamonds',
+  'tav.suit0': 'Impostor',
+  'tav.suit1': 'Crew',
+  'tav.suit2': 'Neutral',
+  'tav.suit3': 'Wild',
   'tav.chooseTitle': 'Choose Your Role',
   'tav.chooseHint': 'Pick 1 of 4 · The three AIs take the others',
   'tav.role.goose': 'Goose',
@@ -344,7 +344,7 @@ const EN: Dict = {
   'tav.skillDesc.goose': 'Stretch your neck to peek at one player\'s hand; unlimited in the same round, 2 activations total',
   'tav.skillDesc.shark': 'Beg to cancel a reveal against you; 2 uses, unavailable in 1v1',
   'tav.skillDesc.bean': 'Only passive: first time you are killed, come back as a ghost; 1 use',
-  'tav.skillDesc.egg': 'Flip the table and force a full redeal; 2 uses',
+  'tav.skillDesc.egg': 'Flip anytime — even during someone else\'s reveal — for a full redeal; 2 uses',
   'tav.left': '{n} left',
   'tav.ghost': 'Ghost',
   'tav.callBanner': 'REVEAL!!',
@@ -493,8 +493,8 @@ const JA: Dict = {
   'im.suit': 'スート遊び',
   'im.expand': 'ツールを開く',
 
-  'tav.theme': '本ラウンドのテーマ',
-  'tav.note': 'スートのみ・点数無視 · ♦ ダイヤは万能（枚数少）· 反時計回りに 1〜3 枚 · 前家を開牌できる',
+  'tav.theme': '本ラウンドのテーマ牌',
+  'tav.note': 'インポスター6・クルー6・ニュートラル6・ワイルド2 · 反時計回りに 1〜3 枚 · 嘘を混ぜて開牌勝負',
   'tav.alive': '残り {n} 人',
   'tav.you': 'あなた',
   'tav.seat1': '西家',
@@ -525,10 +525,10 @@ const JA: Dict = {
   'tav.liveHit': '実弾 · 脱落！',
   'tav.viewTable': '最終盤面を見る',
   'tav.closeTable': '閉じて盤面を見る',
-  'tav.suit0': 'スペード',
-  'tav.suit1': 'ハート',
-  'tav.suit2': 'クラブ',
-  'tav.suit3': 'ダイヤ',
+  'tav.suit0': 'インポスター',
+  'tav.suit1': 'クルー',
+  'tav.suit2': 'ニュートラル',
+  'tav.suit3': 'ワイルド',
   'tav.chooseTitle': 'キャラクターを選ぶ',
   'tav.chooseHint': '4つから1つ選択 · 残り3つをAIが担当',
   'tav.role.goose': 'ガチョウ',
@@ -542,7 +542,7 @@ const JA: Dict = {
   'tav.skillDesc.goose': '相手の手札を首を伸ばして覗く · 同じラウンド内は何度でも、全体で2回',
   'tav.skillDesc.shark': '開牌されるときに土下座で取り消す · 2回、1対1では不可',
   'tav.skillDesc.bean': '唯一のパッシブ：初めて撃たれたら幽霊になって続行 · 1回',
-  'tav.skillDesc.egg': '全員の手札を強制的に再配り · 2回',
+  'tav.skillDesc.egg': '他人の開牌中でもいつでも発動し、全員に再配り · 2回',
   'tav.left': '残り {n} 回',
   'tav.ghost': '幽霊',
   'tav.callBanner': '開牌!!',
@@ -697,7 +697,7 @@ function tavernDynamic(text: string): string | null {
     ? ({ '你': 'You', '西家': 'West', '对家': 'Across', '东家': 'East' } as Record<string, string>)[w] ?? w
     : ({ '你': 'あなた', '西家': '西家', '对家': '対面', '东家': '東家' } as Record<string, string>)[w] ?? w;
   const suitTrans = (name: string) => {
-    const idx = ['黑桃', '红心', '梅花', '方片'].indexOf(name);
+    const idx = ['内鬼', '船员', '中立', '万能'].indexOf(name);
     return idx >= 0 ? t(`tav.suit${idx}`) : name;
   };
   const roleMap = (r: string) => ({
@@ -719,12 +719,12 @@ function tavernDynamic(text: string): string | null {
   }
   let m = s.match(/^选择你的角色$/);
   if (m) return `${prefix}${t('tav.chooseTitle')}`;
-  m = s.match(/^开局：(.+?) · (.+?)先手，主题 (\S) (\S+)，方片是万能牌$/);
-  if (m) return `${prefix}${en ? `Start as ${roleMap(m[1])} · ${whoMap(m[2])} first · Theme ${m[3]} ${suitTrans(m[4])} · Diamonds wild` : `${roleMap(m[1])}で開始 · ${whoMap(m[2])}が先手 · テーマ ${m[3]} ${suitTrans(m[4])} · ダイヤはワイルド`}${suffix}`;
-  m = s.match(/^开局：(.+?)先手，主题 (\S) (\S+)，方片是万能牌$/);
-  if (m) return `${prefix}${en ? `Start: ${whoMap(m[1])} first · Theme ${m[2]} ${suitTrans(m[3])} · Diamonds wild` : `開始：${whoMap(m[1])}が先手 · テーマ ${m[2]} ${suitTrans(m[3])} · ダイヤはワイルド`}${suffix}`;
-  m = s.match(/^(下一轮|新一局)：主题 (\S) (\S+)，方片是万能牌$/);
-  if (m) return en ? `Next round · Theme ${m[2]} ${suitTrans(m[3])} · Diamonds wild` : `次のラウンド · テーマ ${m[2]} ${suitTrans(m[3])} · ダイヤはワイルド`;
+  m = s.match(/^开局：(.+?) · (.+?)先手，本轮主题牌 (.+?)$/);
+  if (m) return `${prefix}${en ? `Start as ${roleMap(m[1])} · ${whoMap(m[2])} first · Theme ${suitTrans(m[3])}` : `${roleMap(m[1])}で開始 · ${whoMap(m[2])}が先手 · テーマ ${suitTrans(m[3])}`}${suffix}`;
+  m = s.match(/^开局：(.+?)先手，本轮主题牌 (.+?)$/);
+  if (m) return `${prefix}${en ? `Start: ${whoMap(m[1])} first · Theme ${suitTrans(m[2])}` : `開始：${whoMap(m[1])}が先手 · テーマ ${suitTrans(m[2])}`}${suffix}`;
+  m = s.match(/^(下一轮|新一局)：本轮主题牌 (.+?)$/);
+  if (m) return en ? `Next round · Theme ${suitTrans(m[2])}` : `次のラウンド · テーマ ${suitTrans(m[2])}`;
   m = s.match(/^开牌阶段：(.+?) 可磕头求饶或掀桌$/);
   if (m) return en ? `REVEAL!! ${whoMap(m[1])} can beg or flip the table` : `開牌!! ${whoMap(m[1])} は土下座か卓返しができる`;
   m = s.match(/^(.+?) 磕头求饶，取消开牌$/);

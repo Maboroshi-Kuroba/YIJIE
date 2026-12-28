@@ -1886,6 +1886,8 @@ body.card-mode .update-card .btn.primary { background: linear-gradient(180deg, #
   left: 50%; top: calc(-1 * var(--ai-h) + 22px);
   margin-left: calc(var(--ai-w) / -2);
 }
+/* 双面人立绘底部更宽，上座抬高一点避免压住座位名 */
+.card-table .tv-seat.tv-top .tv-impostor.ai-figure { top: calc(-1 * var(--ai-h) - 4px); }
 .card-table .ai-figure.active {
   transform: perspective(900px) translateZ(18px) scale(1.06);
   filter: drop-shadow(0 0 14px rgba(255, 217, 112, .85)) drop-shadow(0 12px 18px rgba(0, 0, 0, .6));
@@ -1958,7 +1960,8 @@ body.card-mode .persona-card { padding: 8px 14px; }
   box-shadow: 0 10px 36px rgba(0,0,0,.55); pointer-events: none; white-space: nowrap;
   animation: tv-call-pop .28s cubic-bezier(.2,1.5,.4,1);
 }
-.tv-call-banner b { font-size: 34px; font-weight: 900; letter-spacing: 4px; color: #ffd76a; text-shadow: 0 3px 0 #7a2b2b, 0 0 18px rgba(255,140,80,.55); }
+.tv-call-banner b { font-size: 38px; font-weight: 900; letter-spacing: 5px; color: #ffd76a; text-shadow: 0 3px 0 #7a2b2b, 0 0 18px rgba(255,140,80,.55); animation: tv-call-pulse .65s ease-in-out infinite alternate; }
+@keyframes tv-call-pulse { from { transform: scale(1); } to { transform: scale(1.08); } }
 .tv-call-banner span { font-size: 12px; color: #ffe7c4; }
 @keyframes tv-call-pop { from { opacity: 0; transform: translate(-50%, -50%) scale(.55); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
 .tv-peek-targets, .tv-peek-panel {
@@ -1970,3 +1973,6 @@ body.card-mode .persona-card { padding: 8px 14px; }
 .tv-peek-head { display: flex; align-items: center; justify-content: center; gap: 10px; }
 .tv-quote { font-size: 12px; font-weight: 800; color: #ffd76a; padding: 2px 10px; }
 .tv-shot.revived { color: #9be7d0; font-size: 18px; }
+.tv-card-face { background: none; border: 0; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+.tv-card-face svg { display: block; width: 100%; height: 100%; }
+.tv-reveal-title { font-size: 22px; }

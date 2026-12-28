@@ -1,17 +1,17 @@
 /**
- * 双面酒馆：四人各 5 张，方片万能；每轮指定一个非方片主题花色。
- * 逆时针轮流出 1~3 张；怀疑上家出的牌不全是主题牌可以「开牌」，
- * 输家吃一枪（三发里两空一实），中实弹淘汰，最后一人幸存。
+ * 双面酒馆（太空杀官方规则）：20 张身份牌——内鬼 6 / 船员 6 / 中立 6 / 万能 2。
+ * 每轮指定三类之一作主题牌；逆时针出牌，怀疑上家含非主题牌可「开牌」，
+ * 输家吃一枪（三发两空一实），中实弹淘汰，最后一人幸存。
  * 开局四选一角色：大鹅偷看 / 鲨鱼磕头 / 小糖豆赖皮 / 蛋仔掀桌。
  */
 import type { Game, GameState, GameAction, GameView } from '../types';
 import type { AiLevel } from '../ai';
 
-export interface TCard { id: string; suit: number; rank: number; }   // suit 0♠ 1♥ 2♣ 3♦(万能)
-export const SUITS = ['♠', '♥', '♣', '♦'];
-export const SUIT_NAME = ['黑桃', '红心', '梅花', '方片'];
+export interface TCard { id: string; suit: number; rank: number; }   // suit 0内鬼 1船员 2中立 3万能
+export const SUITS = ['I', 'C', 'N', 'W'];
+export const SUIT_NAME = ['内鬼', '船员', '中立', '万能'];
 export const RANK_NAME: Record<number, string> = {
-  1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10', 11: 'J', 12: 'Q', 13: 'K',
+  1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6',
 };
 export const ROLES = ['goose', 'shark', 'bean', 'egg'] as const;
 export type TavernRole = typeof ROLES[number];
@@ -80,8 +80,8 @@ function rand(d: TavernData): number {
 function deck(d: TavernData): TCard[] {
   const out: TCard[] = [];
   for (let suit = 0; suit < 4; suit++) {
-    // 方片（万能）刻意少放：13→7 张，摸到概率明显低于其他花色
-    for (let rank = 1; rank <= (suit === 3 ? 7 : 13); rank++) {
+    // 官方牌池：内鬼 6 / 船员 6 / 中立 6 / 万能 2，共 20 张
+    for (let rank = 1; rank <= (suit === 3 ? 2 : 6); rank++) {
       out.push({ id: `${suit}-${rank}`, suit, rank });
     }
   }
@@ -147,7 +147,7 @@ function dealRound(d: TavernData, start: number) {
       d.hands[seat] = cards.splice(0, 5).sort((a, b) => b.rank - a.rank || a.suit - b.suit);
     }
   }
-  d.theme = Math.floor(rand(d) * 3);          // 0♠ / 1♥ / 2♣，绝不抽到方片
+  d.theme = Math.floor(rand(d) * 3);          // 内鬼 / 船员 / 中立，绝不抽到万能
   d.lastPlay = null;
   d.phase = 'play';
   d.reveal = null;
@@ -200,7 +200,7 @@ export function tavernInit(seed?: number, pick: TavernRole | 'choose' = 'goose')
     return { turn: 0, status: 'playing', data: d, moves: 0, message: '选择你的角色' };
   }
   const who = d.current === 0 ? '你先手' : `${seatName(d.current)}先手`;
-  return { turn: (d.current === 0 ? 0 : 1) as 0 | 1, status: 'playing', data: d, moves: 0, message: `开局：${who}，主题 ${SUITS[d.theme]} ${SUIT_NAME[d.theme]}，方片是万能牌` };
+  return { turn: (d.current === 0 ? 0 : 1) as 0 | 1, status: 'playing', data: d, moves: 0, message: `开局：${who}，本轮主题牌 ${SUIT_NAME[d.theme]}` };
 }
 
 /** 四选一：定下玩家角色后打乱三个 AI 的角色，双面人座位仍强制小糖豆。 */
@@ -211,7 +211,7 @@ export function tavernChooseRole(s: GameState, role: TavernRole): GameState {
   d.chooseRole = role;
   dealRound(d, Math.floor(rand(d) * 4) % 4);
   const who = d.current === 0 ? '你先手' : `${seatName(d.current)}先手`;
-  return withData(s, d, `开局：${ROLE_NAME[role]} · ${who}，主题 ${SUITS[d.theme]} ${SUIT_NAME[d.theme]}，方片是万能牌`);
+  return withData(s, d, `开局：${ROLE_NAME[role]} · ${who}，本轮主题牌 ${SUIT_NAME[d.theme]}`);
 }
 
 export function tavernSelect(s: GameState, idx: number): GameState {
@@ -252,11 +252,10 @@ export function tavernPeek(s: GameState, seat: number, target: number): GameStat
   return withData(s, d, seat === 0 ? `偷看：${seatName(target)} 的手牌已公开` : `${seatName(seat)} 伸长脖子偷看了 ${seatName(target)}`);
 }
 
-/** 蛋仔掀桌：强制全场重新发牌（保留存活、弹药与技能次数）。 */
+/** 蛋仔掀桌：任意时刻（轮到别人、别人开牌中都能掀）强制全场重新发牌，保留存活、弹药与技能次数。 */
 export function tavernFlip(s: GameState, seat: number): GameState {
   const d = s.data as TavernData;
   if (d.phase !== 'play' && d.phase !== 'call') return s;
-  if (d.phase === 'call' && d.pendingCall?.target !== seat) return s;
   if (!d.alive[seat] || d.roles[seat] !== 'egg' || d.skillLeft[seat] <= 0) return s;
   d.skillLeft[seat]--;
   dealRound(d, nextAlive(d, seat));
@@ -277,6 +276,12 @@ export function tavernCall(s: GameState, seat: number): GameState {
   d.current = target;
   d.peekMode = false;
   d.peekView = null;
+  // 蛋仔随时能掀桌：哪怕开的是别人（尤其自己的对家）
+  for (let aiSeat = 1; aiSeat <= 3; aiSeat++) {
+    if (aiSeat === target || !d.alive[aiSeat] || d.roles[aiSeat] !== 'egg' || d.skillLeft[aiSeat] <= 0) continue;
+    const partner = target === (aiSeat + 2) % 4;
+    if (rand(d) < (partner ? 0.85 : 0.35)) return tavernFlip(s, aiSeat);
+  }
   return withData(s, d, `开牌阶段：${seatName(target)} 可磕头求饶或掀桌`);
 }
 
@@ -381,7 +386,7 @@ export function tavernNext(s: GameState): GameState {
   if (d.phase !== 'reveal') return s;
   const from = d.reveal?.challenger ?? d.current;
   dealRound(d, from);
-  return withData(s, d, `下一轮：主题 ${SUITS[d.theme]} ${SUIT_NAME[d.theme]}，方片是万能牌`);
+  return withData(s, d, `下一轮：本轮主题牌 ${SUIT_NAME[d.theme]}`);
 }
 
 /** 牌局已结束（剩最后一人）后「再来一局」：同角色重开，重置弹匣、技能与主题。 */
@@ -425,9 +430,9 @@ export function tavernAiStep(s: GameState, seat: number, level: AiLevel): GameSt
   }
   if (mustChallenge(d, seat)) return tavernCall(s, seat);
   if (d.lastPlay && d.hands[seat].length) {
-    // AI 同样看不到上家牌面，只能按「主题牌占牌堆约 85%」和出的张数估算说谎概率。
+    // AI 同样看不到上家牌面，按「主题 6 + 万能 2 = 8/20」和出的张数估算说谎概率。
     const count = d.lastPlay.cards.length;
-    const truthChance = Math.pow(0.85, count);
+    const truthChance = Math.pow(0.4, count);
     const bold = level === 'king' || level === 'expert' || rand(d) < 0.35;
     if (bold && rand(d) > truthChance) return tavernCall(s, seat);
   }
@@ -441,13 +446,13 @@ export function tavernAiStep(s: GameState, seat: number, level: AiLevel): GameSt
 
 export const tavern: Game = {
   id: 'tavern', name: '双面酒馆', icon: '🃏', cardGame: true,
-  desc: '方片万能，四人均 5 张；四角色技能博弈，开牌赌命',
+  desc: '20 张身份牌，四人均 5 张；四角色技能博弈，开牌赌命',
   rules: [
-    '四人各 5 张，只看花色（点数不参与比较）；方片是万能牌，可当任意主题牌，但牌堆里方片更少、摸到概率最低。',
-    '每轮随机指定一个非方片主题花色（黑桃/红心/梅花）。逆时针出牌，每人每次出 1~3 张，可以出与主题不同的牌。',
-    '怀疑上家出的牌不全是主题牌时可以「开牌」，把上家这手牌摊开：只要有一张非主题且非方片，开牌成功，上家受罚；全是主题牌（方片也算）则开牌失败，开牌者自己受罚。',
+    '牌池共 20 张：内鬼 6、船员 6、中立 6、万能 2。每轮洗匀发牌，四人各 5 张；只看阵营牌型，点数无作用。',
+    '每轮指定内鬼/船员/中立之一作主题牌，万能牌可当任意主题牌。逆时针出牌，每人每次出 1~3 张，可以掺非主题牌。',
+    '怀疑上家出的牌含非主题牌时可以「开牌」：只要有一张既非主题也非万能，开牌成功、上家受罚；全是主题牌（万能也算）则开牌失败、开牌者受罚。',
     '惩罚是「一枪」：每人 3 发子弹，2 空 1 实，随机抽一发。哪发是空弹对所有人保密（包括自己），只公开还剩几发；空弹存活，实弹淘汰。',
-    '开局四选一：大鹅「偷看」指定一人看手牌，同一轮不限次、共 2 次发动机会；鲨鱼「磕头」在被开牌阶段取消开牌，2 次，单挑时不可用；小糖豆「赖皮」全场唯一被动，首次被击杀变鬼魂继续打牌，1 次；蛋仔「掀桌」强制全场重新发牌，2 次。',
+    '开局四选一：大鹅「偷看」指定一人看手牌，同一轮不限次、共 2 次发动机会；鲨鱼「磕头」在被开牌阶段取消开牌，2 次，单挑时不可用；小糖豆「赖皮」全场唯一被动，首次被击杀变鬼魂继续打牌，1 次；蛋仔「掀桌」随时可发动（包括别人开牌时），强制全场重新发牌，2 次。',
     '下家手牌出完就直接跳过他，轮到下一个还有牌的人；全员都出完牌才重新发牌，牌局不会卡住。',
     '场上还剩多人但只有一家有牌时，这家不能再出牌，必须开上家最后一手牌赌一枪。',
     '淘汰到只剩一人时结束：幸存者第一名，倒数第二个淘汰的第二名，以此类推。',
@@ -463,15 +468,23 @@ export const tavern: Game = {
       ? [{ id: 'next', label: '下一轮' }]
       : [{ id: 'dismiss', label: '关闭结果' }, { id: 'next', label: '下一轮' }];
     if (d.phase === 'call') {
-      if (d.pendingCall?.target !== 0) return [{ id: 'wait', label: `${seatName(d.current)} 应对开牌…` }];
       const list: GameAction[] = [];
+      // 蛋仔不等轮到自己、也不等被开，开牌过程中随时能掀
+      if (d.alive[0] && d.roles[0] === 'egg' && d.skillLeft[0] > 0) list.push({ id: 'flip', label: '掀桌' });
+      if (d.pendingCall?.target !== 0) {
+        if (!list.length) list.push({ id: 'wait', label: `${seatName(d.current)} 应对开牌…` });
+        return list;
+      }
       if (d.roles[0] === 'shark' && d.skillLeft[0] > 0 && d.alive.filter(Boolean).length > 2)
         list.push({ id: 'beg', label: '磕头求饶' });
-      if (d.roles[0] === 'egg' && d.skillLeft[0] > 0) list.push({ id: 'flip', label: '掀桌' });
       list.push({ id: 'accept', label: '接受开牌' });
       return list;
     }
-    if (d.current !== 0) return [{ id: 'wait', label: `${seatName(d.current)} 行动中…` }];
+    if (d.current !== 0) {
+      return d.alive[0] && d.roles[0] === 'egg' && d.skillLeft[0] > 0
+        ? [{ id: 'flip', label: '掀桌' }, { id: 'wait', label: `${seatName(d.current)} 行动中…` }]
+        : [{ id: 'wait', label: `${seatName(d.current)} 行动中…` }];
+    }
     const list: GameAction[] = [];
     if (d.roles[0] === 'goose' && d.skillLeft[0] > 0) list.push({ id: 'peek', label: '偷看' });
     if (d.roles[0] === 'egg' && d.skillLeft[0] > 0) list.push({ id: 'flip', label: '掀桌' });

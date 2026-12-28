@@ -40,15 +40,16 @@ const noBean = (d: TavernData): TavernData => { d.roles = ['goose', 'shark', 'eg
   const d = s.data as TavernData;
   assert.deepEqual(d.hands.map(h => h.length), [5, 5, 5, 5]);
   assert.ok(d.theme >= 0 && d.theme <= 2, '主题不能是方片');
-  assert.equal(new Set(d.hands.flat().map(c => c.id)).size, 20, '手牌无重复');
-  assert.ok(d.hands.flat().every(c => !isWild(c) || c.suit === 3));
+  const all = d.hands.flat();
+  assert.equal(all.length, 20, '四人各 5 张，20 张身份牌全发完');
+  assert.equal(new Set(all.map(c => c.id)).size, 20, '手牌无重复');
+  assert.deepEqual([0, 1, 2, 3].map(s => all.filter(c => c.suit === s).length), [6, 6, 6, 2], '官方牌池 6/6/6/2');
+  assert.ok(all.every(c => !isWild(c) || c.suit === 3));
   for (const a of d.ammo) {
     assert.equal(a.length, 3);
     assert.equal(a.filter(x => x === 1).length, 1, '每座恰好一发实弹');
   }
-  const wilds = d.hands.flat().filter(isWild).length;
-  assert.ok(wilds < 6, `方片应明显更少，本局出现 ${wilds} 张`);
-  console.log('tavern: initial deal & ammo ok');
+  console.log('tavern: official 20-card deal & ammo ok');
 }
 
 // 2. 出牌：1~3 张，超量/空选拒绝，出完牌轮到下家
@@ -282,7 +283,38 @@ const noBean = (d: TavernData): TavernData => { d.roles = ['goose', 'shark', 'eg
   callee.roles[0] = 'egg';
   const duringCall = tavernFlip({ ...flipped2, data: callee }, 0);
   assert.equal((duringCall.data as TavernData).phase, 'play', '开牌阶段掀桌可打断');
-  console.log('tavern: egg flip table ok');
+  // 非自己回合也能掀桌
+  const offTurn = structuredClone(callee);
+  offTurn.phase = 'play'; offTurn.current = 2; offTurn.pendingCall = null;
+  offTurn.roles = ['egg', 'goose', 'goose', 'goose']; offTurn.skillLeft = [2, 2, 2, 2];
+  const offState = { ...flipped2, data: offTurn };
+  assert.ok((tavern.actions!(offState) ?? []).some(a => a.id === 'flip'), '非自己回合也提供掀桌按钮');
+  assert.equal((tavernFlip(offState, 0).data as TavernData).skillLeft[0], 1, '非自己回合掀桌扣一次');
+  // 别人开对家的牌时也能掀桌
+  const otherCall = structuredClone(offTurn);
+  otherCall.phase = 'call'; otherCall.current = 2;
+  otherCall.pendingCall = { challenger: 3, target: 2 };
+  const otherState = { ...flipped2, data: otherCall };
+  assert.ok((tavern.actions!(otherState) ?? []).some(a => a.id === 'flip'), '别人开牌时也提供掀桌按钮');
+  const otherFlip = tavernFlip(otherState, 0);
+  assert.equal((otherFlip.data as TavernData).phase, 'play', '掀桌打断别人的开牌');
+  assert.equal((otherFlip.data as TavernData).pendingCall, null);
+  // AI 蛋仔：别人开它对家（座位 3）的牌时也会抢先掀桌
+  let aiFlipped = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const b = tavernInit(seed * 13);
+    const cd = structuredClone(b.data as TavernData);
+    cd.roles = ['goose', 'egg', 'goose', 'shark'];   // 座位 1 是蛋仔，对家 3 是鲨鱼
+    cd.skillLeft = [2, 2, 2, 2]; cd.current = 0;
+    cd.lastPlay = { seat: 3, cards: [card('x', cd.theme === 0 ? 1 : 0, 6)] };
+    cd.ammo[3] = [0, 0, 1];
+    const called = tavernCall({ ...b, data: cd }, 0);
+    const fd2 = called.data as TavernData;
+    if (fd2.phase === 'play' && fd2.skillLeft[1] === 1) aiFlipped++;
+    assert.ok(fd2.phase === 'play' || fd2.phase === 'call', '开牌或掀桌后状态合法');
+  }
+  assert.ok(aiFlipped >= 15, `AI 蛋仔应经常在别人开对家牌时掀桌，实际 ${aiFlipped}/30`);
+  console.log('tavern: egg flip table anytime ok');
 }
 
 // 4. 完整自动对局：AI 出牌/开牌/技能交替，最终剩一人并结算

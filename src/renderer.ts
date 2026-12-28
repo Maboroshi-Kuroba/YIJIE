@@ -8,7 +8,7 @@ import { unoAiStep } from './uno-ai';
 import { gdAiStep } from './guandan-ai';
 import { tavernAiStep } from './games/tavern';
 import { renderCardTable, renderUnoTable, renderGuandanTable, unoCard } from './card-table';
-import { renderTavernTable } from './tavern-table';
+import { renderTavernTable, tavernFace } from './tavern-table';
 import { pokerFace } from './poker-face';
 import { getTheme, setTheme, SUIT_OPTIONS, FACE_OPTIONS, BACK_OPTIONS, FELT_OPTIONS, backImage, type SuitStyle, type FaceStyle, type BackStyle, type FeltStyle } from './theme';
 import { moveNotation, isRealMove, type MoveRecord } from './notation';
@@ -239,7 +239,7 @@ function renderCard() {
       : ((d as { bidStart?: number }).bidStart ?? (d as { current?: number }).current ?? 0);
     // 牌堆张数与发完后的落位、翻首张都取真实牌局：
     // 斗地主 54 = 51 手牌 + 3 张底牌；掼蛋 108 全发完；
-    // UNO 108 = 21 手牌 + 1 顶牌 + 抽牌堆；双面酒馆 46 = 手牌 + 1 主题牌 + 牌堆。
+    // UNO 108 = 21 手牌 + 1 顶牌 + 抽牌堆；双面酒馆 20 张身份牌全发完，另亮 1 张主题牌。
     const dealtCards = (hands ?? []).reduce<number>((a, h) => a + (Array.isArray(h) ? h.length : 0), 0);
     let deckTotal = 54, deckLeft = 3, deckAnchor = '.dd-bottom-cards';
     let flipCard: string | undefined, flipAnchor: string | undefined;
@@ -251,8 +251,8 @@ function renderCard() {
       if (top) { flipCard = unoCard(top); flipAnchor = '.uno-discard-stack'; }
     } else if (tavern) {
       const theme = (d as unknown as TavernData).theme;
-      deckTotal = 46; deckLeft = Math.max(0, 46 - dealtCards - 1); deckAnchor = '.tv-deck';
-      flipCard = pokerFace({ rank: 14, suit: theme, suitOnly: true });
+      deckTotal = 20; deckLeft = Math.max(0, 20 - dealtCards); deckAnchor = '.tv-deck';
+      flipCard = tavernFace({ id: 'theme', rank: 1, suit: theme });
     }
     playDealScene({
       seatCount: seats,

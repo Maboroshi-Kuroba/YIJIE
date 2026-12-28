@@ -87,10 +87,10 @@ import { dealSequence, dealDeckPlan } from '../src/table-scene';
   assert.ok(uno.duration > 4500, `发牌总时长应足够看清：${uno.duration}`);
   assert.ok(uno.settleAt > uno.flipAt, '剩余牌堆在翻牌之后落位');
 
-  // 双面酒馆：46 = 20 手牌 + 1 主题牌 + 25 牌堆
-  const tv = dealDeckPlan({ dealt: 20, deckTotal: 46, deckLeft: 25, flip: 1 });
-  assert.equal(tv.counts[19], 26, '20 张发完剩 26（含主题牌）');
-  assert.equal(tv.deckLeft, 25, '翻主题牌后牌堆 25');
+  // 双面酒馆：20 张身份牌全发完，另亮 1 张主题牌
+  const tv = dealDeckPlan({ dealt: 20, deckTotal: 20, deckLeft: 0, flip: 1 });
+  assert.equal(tv.counts[19], 1, '20 张发完只剩待亮的主题牌');
+  assert.equal(tv.deckLeft, 0, '主题牌单独亮出，不消耗牌堆');
 }
 
 console.log('deal: ALL OK');

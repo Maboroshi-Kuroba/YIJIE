@@ -65,7 +65,7 @@ const EXPECT = {
   doudizhu: { total: '54', left: 3, flip: false },
   guandan: { total: '108', left: 0, flip: false },
   uno: { total: '108', left: 86, flip: true },
-  tavern: { total: '46', left: 25, flip: true },
+  tavern: { total: '20', left: 0, flip: true },
 };
 
 for (const [g, exp] of Object.entries(EXPECT)) {
