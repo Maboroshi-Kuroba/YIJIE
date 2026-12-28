@@ -134,7 +134,6 @@ const ZH: Dict = {
   'tav.suit2': '梅花',
   'tav.suit3': '方片',
   'tav.chooseTitle': '选择你的角色',
-  'tav.chooseHint': '四选一 · 三个 AI 各得其余角色',
   'tav.role.goose': '大鹅',
   'tav.role.shark': '鲨鱼',
   'tav.role.bean': '小糖豆',
@@ -151,14 +150,12 @@ const ZH: Dict = {
   'tav.ghost': '鬼魂',
   'tav.callBanner': '开牌!!',
   'tav.callSec': '{n} 秒',
-  'tav.callPrompt': '{who} 可磕头求饶或掀桌',
   'tav.begQuote': '求求你别开我的牌',
   'tav.flipQuote': '大家都别玩！',
   'tav.soulQuote': '谁说我死了，我没死！',
   'tav.accept': '接受开牌',
   'tav.peekPrompt': '伸长脖子偷看谁？',
   'tav.peekShown': '{who} 的手牌',
-  'tav.peekFree': '本轮已开启 · 不限次',
 
   'upd.title': '软件更新',
   'upd.close': '关闭',
@@ -333,7 +330,6 @@ const EN: Dict = {
   'tav.suit2': 'Clubs',
   'tav.suit3': 'Diamonds',
   'tav.chooseTitle': 'Choose Your Role',
-  'tav.chooseHint': 'Pick 1 of 4 · The three AIs take the others',
   'tav.role.goose': 'Goose',
   'tav.role.shark': 'Shark',
   'tav.role.bean': 'Bean',
@@ -350,14 +346,12 @@ const EN: Dict = {
   'tav.ghost': 'Ghost',
   'tav.callBanner': 'REVEAL!!',
   'tav.callSec': '{n}s',
-  'tav.callPrompt': '{who} can beg or flip the table',
   'tav.begQuote': 'Please don\'t reveal my cards!',
   'tav.flipQuote': 'Nobody plays then!',
   'tav.soulQuote': 'Who says I\'m dead?!',
   'tav.accept': 'Accept Reveal',
   'tav.peekPrompt': 'Peek at whose hand?',
   'tav.peekShown': '{who}\'s hand',
-  'tav.peekFree': 'Round window open · Unlimited',
 
   'upd.title': 'Software update',
   'upd.close': 'Close',
@@ -532,7 +526,6 @@ const JA: Dict = {
   'tav.suit2': 'クラブ',
   'tav.suit3': 'ダイヤ',
   'tav.chooseTitle': 'キャラクターを選ぶ',
-  'tav.chooseHint': '4つから1つ選択 · 残り3つをAIが担当',
   'tav.role.goose': 'ガチョウ',
   'tav.role.shark': 'サメ',
   'tav.role.bean': '小豆ちゃん',
@@ -549,14 +542,12 @@ const JA: Dict = {
   'tav.ghost': '幽霊',
   'tav.callBanner': '開牌!!',
   'tav.callSec': '{n}秒',
-  'tav.callPrompt': '{who} は土下座か卓返しができる',
   'tav.begQuote': '開牌しないでお願いします！',
   'tav.flipQuote': 'みんなで遊ばない！',
   'tav.soulQuote': '死んでなんかいないよ！',
   'tav.accept': '開牌を受ける',
   'tav.peekPrompt': '誰の手札を覗く？',
   'tav.peekShown': '{who} の手札',
-  'tav.peekFree': '本ラウンド解放中 · 回数無制限',
 
   'upd.title': 'ソフトウェア更新',
   'upd.close': '閉じる',
@@ -728,8 +719,8 @@ function tavernDynamic(text: string): string | null {
   if (m) return `${prefix}${en ? `Start: ${whoMap(m[1])} first · Theme ${m[2]} ${suitTrans(m[3])} · Diamonds wild` : `開始：${whoMap(m[1])}が先手 · テーマ ${m[2]} ${suitTrans(m[3])} · ダイヤはワイルド`}${suffix}`;
   m = s.match(/^(下一轮|新一局)：主题 (\S) (\S+)，方片是万能牌$/);
   if (m) return en ? `Next round · Theme ${m[2]} ${suitTrans(m[3])} · Diamonds wild` : `次のラウンド · テーマ ${m[2]} ${suitTrans(m[3])} · ダイヤはワイルド`;
-  m = s.match(/^开牌阶段：(.+?) 可磕头求饶或掀桌$/);
-  if (m) return en ? `REVEAL!! ${whoMap(m[1])} can beg or flip the table` : `開牌!! ${whoMap(m[1])} は土下座か卓返しができる`;
+  m = s.match(/^开牌：(.+?)$/);
+  if (m) return en ? `REVEAL!! ${whoMap(m[1])}` : `開牌!! ${whoMap(m[1])}`;
   m = s.match(/^(.+?) 磕头求饶，取消开牌$/);
   if (m) return en ? `${whoMap(m[1])} begged — reveal cancelled` : `${whoMap(m[1])} が土下座 · 開牌を取り消した`;
   m = s.match(/^(.+?) 掀桌！全员重新发牌$/);

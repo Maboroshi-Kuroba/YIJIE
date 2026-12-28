@@ -81,7 +81,6 @@ const actionLabel = (id: string, phase: TavernData['phase']): string => {
 function renderChoose(container: HTMLElement, handlers: { onAction: (id: string) => void }): void {
   container.innerHTML = `<div class="tv-choose">
     <h2 class="tv-choose-title">${esc(t('tav.chooseTitle'))}</h2>
-    <p class="tv-choose-hint">${esc(t('tav.chooseHint'))}</p>
     <div class="tv-choose-grid">${ROLES.map(r => `<button type="button" class="tv-role-card tv-role-${r}" data-action="choose:${r}">
       <span class="tv-role-name">${esc(roleLabel(r))}</span>
       <span class="tv-role-skill">${esc(skillLabel(r))}</span>
@@ -129,7 +128,7 @@ export function renderTavernTable(container: HTMLElement, s: GameState, handlers
     <div class="tv-table">
       ${turnRingHtml(d.current, 4)}
       ${call ? `<div class="tv-call-banner"><b>${esc(t('tav.callBanner'))}<em class="tv-call-sec">${esc(t('tav.callSec', { n: Math.ceil(d.callWait / 2) }))}</em></b>
-        <span>${esc(callQuote || t('tav.callPrompt', { who: seatLabel(call.target) }))}</span>
+        ${callQuote ? `<span>${esc(callQuote)}</span>` : ''}
         <div class="tv-call-bar"><i class="tv-call-bar-fill" style="width:${Math.max(0, Math.round(d.callWait / CALL_TICKS * 100))}%"></i></div></div>` : ''}
       <div class="tv-grid">
         <div class="tv-cell tv-cell-top">${seatView(d, 2)}</div>
@@ -169,7 +168,7 @@ export function renderTavernTable(container: HTMLElement, s: GameState, handlers
       ${[1, 2, 3].filter(i => d.alive[i] && d.hands[i].length).map(i => `<button class="dd-btn" data-action="peek:${i}">${esc(seatLabel(i))}</button>`).join('')}
     </div>` : ''}
     ${peek ? `<div class="tv-peek-panel"><div class="tv-peek-head">
-      <span>${esc(t('tav.peekShown', { who: seatLabel(peek.target) }))}${d.peekOpen[0] ? ` · ${esc(t('tav.peekFree'))}` : ''}</span>
+      <span>${esc(t('tav.peekShown', { who: seatLabel(peek.target) }))}</span>
       <button class="dd-btn ghost" data-action="clear">${esc(t('tav.cancel'))}</button>
     </div><div class="tv-reveal-cards">${peek.cards.map(c => face(c, true)).join('')}</div></div>` : ''}
     <div class="dd-actions"><div class="dd-action-row">

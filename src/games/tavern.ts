@@ -279,7 +279,7 @@ export function tavernCall(s: GameState, seat: number): GameState {
   d.current = target;
   d.peekMode = false;
   d.peekView = null;
-  return withData(s, d, `开牌阶段：${seatName(target)} 可磕头求饶或掀桌`);
+  return withData(s, d, `开牌：${seatName(target)}`);
 }
 
 /** 推进开牌倒计时：中途 AI 蛋仔可抢掀桌，倒计时归零自动摊牌。 */
