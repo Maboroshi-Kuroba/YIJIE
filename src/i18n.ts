@@ -97,7 +97,7 @@ const ZH: Dict = {
   'im.suit': '玩花色开关',
   'im.expand': '展开游戏规则与工具',
 
-  'tav.theme': '本局主题',
+  'tav.theme': '本轮主题',
   'tav.note': '只看花色，点数无影响 · 方片 ♦ 万能（牌堆里更少）· 逆时针每人出 1~3 张 · 可开上家的牌赌一枪',
   'tav.alive': '场上 {n} 人',
   'tav.you': '你',
@@ -115,7 +115,7 @@ const ZH: Dict = {
   'tav.myHand': '你的手牌',
   'tav.pending': '待出：',
   'tav.playAgain': '再来一局',
-  'tav.nextRound': '下一局',
+  'tav.nextRound': '下一轮',
   'tav.forced': '场上只剩你有牌 · 必须开牌',
   'tav.challengeBet': '开牌（赌一枪）',
   'tav.play': '出牌',
@@ -133,6 +133,31 @@ const ZH: Dict = {
   'tav.suit1': '红心',
   'tav.suit2': '梅花',
   'tav.suit3': '方片',
+  'tav.chooseTitle': '选择你的角色',
+  'tav.chooseHint': '四选一 · 三个 AI 各得其余角色',
+  'tav.role.goose': '大鹅',
+  'tav.role.shark': '鲨鱼',
+  'tav.role.bean': '小糖豆',
+  'tav.role.egg': '蛋仔',
+  'tav.skill.goose': '偷看',
+  'tav.skill.shark': '磕头',
+  'tav.skill.bean': '赖皮',
+  'tav.skill.egg': '掀桌',
+  'tav.skillDesc.goose': '指定一人伸长脖子看他的手牌；同一轮不限次，共 2 次发动机会',
+  'tav.skillDesc.shark': '被开牌时可求饶取消开牌；2 次，单挑不可用',
+  'tav.skillDesc.bean': '唯一被动：首次被击杀变鬼魂继续打牌；1 次',
+  'tav.skillDesc.egg': '强制全场重新发牌；2 次',
+  'tav.left': '剩 {n} 次',
+  'tav.ghost': '鬼魂',
+  'tav.callBanner': '开牌!!',
+  'tav.callPrompt': '{who} 可磕头求饶或掀桌',
+  'tav.begQuote': '求求你别开我的牌',
+  'tav.flipQuote': '大家都别玩！',
+  'tav.soulQuote': '谁说我死了，我没死！',
+  'tav.accept': '接受开牌',
+  'tav.peekPrompt': '伸长脖子偷看谁？',
+  'tav.peekShown': '{who} 的手牌',
+  'tav.peekFree': '本轮已开启 · 不限次',
 
   'upd.title': '软件更新',
   'upd.close': '关闭',
@@ -306,6 +331,31 @@ const EN: Dict = {
   'tav.suit1': 'Hearts',
   'tav.suit2': 'Clubs',
   'tav.suit3': 'Diamonds',
+  'tav.chooseTitle': 'Choose Your Role',
+  'tav.chooseHint': 'Pick 1 of 4 · The three AIs take the others',
+  'tav.role.goose': 'Goose',
+  'tav.role.shark': 'Shark',
+  'tav.role.bean': 'Bean',
+  'tav.role.egg': 'Egg',
+  'tav.skill.goose': 'Peek',
+  'tav.skill.shark': 'Beg',
+  'tav.skill.bean': 'Sneak',
+  'tav.skill.egg': 'Flip Table',
+  'tav.skillDesc.goose': 'Stretch your neck to peek at one player\'s hand; unlimited in the same round, 2 activations total',
+  'tav.skillDesc.shark': 'Beg to cancel a reveal against you; 2 uses, unavailable in 1v1',
+  'tav.skillDesc.bean': 'Only passive: first time you are killed, come back as a ghost; 1 use',
+  'tav.skillDesc.egg': 'Flip the table and force a full redeal; 2 uses',
+  'tav.left': '{n} left',
+  'tav.ghost': 'Ghost',
+  'tav.callBanner': 'REVEAL!!',
+  'tav.callPrompt': '{who} can beg or flip the table',
+  'tav.begQuote': 'Please don\'t reveal my cards!',
+  'tav.flipQuote': 'Nobody plays then!',
+  'tav.soulQuote': 'Who says I\'m dead?!',
+  'tav.accept': 'Accept Reveal',
+  'tav.peekPrompt': 'Peek at whose hand?',
+  'tav.peekShown': '{who}\'s hand',
+  'tav.peekFree': 'Round window open · Unlimited',
 
   'upd.title': 'Software update',
   'upd.close': 'Close',
@@ -443,7 +493,7 @@ const JA: Dict = {
   'im.suit': 'スート遊び',
   'im.expand': 'ツールを開く',
 
-  'tav.theme': 'テーマスート',
+  'tav.theme': '本ラウンドのテーマ',
   'tav.note': 'スートのみ・点数無視 · ♦ ダイヤは万能（枚数少）· 反時計回りに 1〜3 枚 · 前家を開牌できる',
   'tav.alive': '残り {n} 人',
   'tav.you': 'あなた',
@@ -461,7 +511,7 @@ const JA: Dict = {
   'tav.myHand': 'あなたの手札',
   'tav.pending': '選択中：',
   'tav.playAgain': 'もう一局',
-  'tav.nextRound': '次の局',
+  'tav.nextRound': '次のラウンド',
   'tav.forced': '手札が残っているのはあなただけ · 必ず開牌',
   'tav.challengeBet': '開牌（一発勝負）',
   'tav.play': '出す',
@@ -479,6 +529,31 @@ const JA: Dict = {
   'tav.suit1': 'ハート',
   'tav.suit2': 'クラブ',
   'tav.suit3': 'ダイヤ',
+  'tav.chooseTitle': 'キャラクターを選ぶ',
+  'tav.chooseHint': '4つから1つ選択 · 残り3つをAIが担当',
+  'tav.role.goose': 'ガチョウ',
+  'tav.role.shark': 'サメ',
+  'tav.role.bean': '小豆ちゃん',
+  'tav.role.egg': 'タマゴ',
+  'tav.skill.goose': '覗き見',
+  'tav.skill.shark': '土下座',
+  'tav.skill.bean': 'ずる賢い',
+  'tav.skill.egg': '卓をひっくり返す',
+  'tav.skillDesc.goose': '相手の手札を首を伸ばして覗く · 同じラウンド内は何度でも、全体で2回',
+  'tav.skillDesc.shark': '開牌されるときに土下座で取り消す · 2回、1対1では不可',
+  'tav.skillDesc.bean': '唯一のパッシブ：初めて撃たれたら幽霊になって続行 · 1回',
+  'tav.skillDesc.egg': '全員の手札を強制的に再配り · 2回',
+  'tav.left': '残り {n} 回',
+  'tav.ghost': '幽霊',
+  'tav.callBanner': '開牌!!',
+  'tav.callPrompt': '{who} は土下座か卓返しができる',
+  'tav.begQuote': '開牌しないでお願いします！',
+  'tav.flipQuote': 'みんなで遊ばない！',
+  'tav.soulQuote': '死んでなんかいないよ！',
+  'tav.accept': '開牌を受ける',
+  'tav.peekPrompt': '誰の手札を覗く？',
+  'tav.peekShown': '{who} の手札',
+  'tav.peekFree': '本ラウンド解放中 · 回数無制限',
 
   'upd.title': 'ソフトウェア更新',
   'upd.close': '閉じる',
@@ -625,16 +700,41 @@ function tavernDynamic(text: string): string | null {
     const idx = ['黑桃', '红心', '梅花', '方片'].indexOf(name);
     return idx >= 0 ? t(`tav.suit${idx}`) : name;
   };
+  const roleMap = (r: string) => ({
+    '大鹅': t('tav.role.goose'), '鲨鱼': t('tav.role.shark'),
+    '小糖豆': t('tav.role.bean'), '蛋仔': t('tav.role.egg'),
+  } as Record<string, string>)[r] ?? r;
   let prefix = '';
   let s = text;
   if (s.startsWith('再来一局｜')) {
     prefix = `${t('tav.playAgain')} · `;
     s = s.slice(5);
   }
-  let m = s.match(/^开局：(.+?)先手，主题 (\S) (\S+)，方片是万能牌$/);
-  if (m) return `${prefix}${en ? `Start: ${whoMap(m[1])} first · Theme ${m[2]} ${suitTrans(m[3])} · Diamonds wild` : `開始：${whoMap(m[1])}が先手 · テーマ ${m[2]} ${suitTrans(m[3])} · ダイヤはワイルド`}`;
-  m = s.match(/^新一局：主题 (\S) (\S+)，方片是万能牌$/);
-  if (m) return en ? `New round · Theme ${m[1]} ${suitTrans(m[2])} · Diamonds wild` : `新ラウンド · テーマ ${m[1]} ${suitTrans(m[2])} · ダイヤはワイルド`;
+  // 赖皮喊话作为后缀单独翻译，主体仍走下面的整句匹配
+  let suffix = '';
+  const soul = s.match(/^(.*?)｜(.+?) 赖皮：谁说我死了，我没死！$/);
+  if (soul) {
+    s = soul[1];
+    suffix = `｜${whoMap(soul[2])} ${t('tav.soulQuote')}`;
+  }
+  let m = s.match(/^选择你的角色$/);
+  if (m) return `${prefix}${t('tav.chooseTitle')}`;
+  m = s.match(/^开局：(.+?) · (.+?)先手，主题 (\S) (\S+)，方片是万能牌$/);
+  if (m) return `${prefix}${en ? `Start as ${roleMap(m[1])} · ${whoMap(m[2])} first · Theme ${m[3]} ${suitTrans(m[4])} · Diamonds wild` : `${roleMap(m[1])}で開始 · ${whoMap(m[2])}が先手 · テーマ ${m[3]} ${suitTrans(m[4])} · ダイヤはワイルド`}${suffix}`;
+  m = s.match(/^开局：(.+?)先手，主题 (\S) (\S+)，方片是万能牌$/);
+  if (m) return `${prefix}${en ? `Start: ${whoMap(m[1])} first · Theme ${m[2]} ${suitTrans(m[3])} · Diamonds wild` : `開始：${whoMap(m[1])}が先手 · テーマ ${m[2]} ${suitTrans(m[3])} · ダイヤはワイルド`}${suffix}`;
+  m = s.match(/^(下一轮|新一局)：主题 (\S) (\S+)，方片是万能牌$/);
+  if (m) return en ? `Next round · Theme ${m[2]} ${suitTrans(m[3])} · Diamonds wild` : `次のラウンド · テーマ ${m[2]} ${suitTrans(m[3])} · ダイヤはワイルド`;
+  m = s.match(/^开牌阶段：(.+?) 可磕头求饶或掀桌$/);
+  if (m) return en ? `REVEAL!! ${whoMap(m[1])} can beg or flip the table` : `開牌!! ${whoMap(m[1])} は土下座か卓返しができる`;
+  m = s.match(/^(.+?) 磕头求饶，取消开牌$/);
+  if (m) return en ? `${whoMap(m[1])} begged — reveal cancelled` : `${whoMap(m[1])} が土下座 · 開牌を取り消した`;
+  m = s.match(/^(.+?) 掀桌！全员重新发牌$/);
+  if (m) return en ? `${whoMap(m[1])} flipped the table — full redeal!` : `${whoMap(m[1])} が卓をひっくり返した · 全員再配り！`;
+  m = s.match(/^偷看：(.+?) 的手牌已公开$/);
+  if (m) return en ? `Peek: ${whoMap(m[1])}'s hand revealed` : `覗き見：${whoMap(m[1])} の手札を公開`;
+  m = s.match(/^(.+?) 伸长脖子偷看了 (.+?)$/);
+  if (m) return en ? `${whoMap(m[1])} stretched their neck to peek at ${whoMap(m[2])}` : `${whoMap(m[1])} が首を伸ばして ${whoMap(m[2])} を覗いた`;
   m = s.match(/^(.+?) 出了 (\d+) 张牌｜全员无牌，重新发牌$/);
   if (m) return en ? `${whoMap(m[1])} played ${m[2]} · All hands empty, redealing` : `${whoMap(m[1])}が ${m[2]} 枚出し · 全員の手札が尽きたため再配り`;
   m = s.match(/^(.+?) 出了 (\d+) 张牌$/);
@@ -643,14 +743,13 @@ function tavernDynamic(text: string): string | null {
   if (m) {
     const ok = m[1] === '成功' ? (en ? 'succeeded' : '成功') : (en ? 'failed' : '失敗');
     const shot = m[3].includes('空弹') ? (en ? 'blank, survived' : '空弾で生存') : (en ? 'live round, eliminated' : '実弾で脱落');
-    return en ? `Reveal ${ok}: ${whoMap(m[2])} — ${shot} ｜ ${whoMap(m[4])} survived · You placed #${m[5]}`
-      : `開牌${ok}：${whoMap(m[2])}（${shot}）｜${whoMap(m[4])}が勝ち残り、あなたは ${m[5]} 位`;
+    return `${en ? `Reveal ${ok}: ${whoMap(m[2])} — ${shot} ｜ ${whoMap(m[4])} survived · You placed #${m[5]}` : `開牌${ok}：${whoMap(m[2])}（${shot}）｜${whoMap(m[4])}が勝ち残り、あなたは ${m[5]} 位`}${suffix}`;
   }
   m = s.match(/^开牌(成功|失败)：(.+?) (空弹，存活|实弹，淘汰！)｜摊牌结果已公开$/);
   if (m) {
     const ok = m[1] === '成功' ? (en ? 'succeeded' : '成功') : (en ? 'failed' : '失敗');
     const shot = m[3].startsWith('空弹') ? (en ? 'blank, survived' : '空弾・生存') : (en ? 'live round, eliminated!' : '実弾・脱落！');
-    return en ? `Reveal ${ok}: ${whoMap(m[2])} — ${shot} (cards revealed)` : `開牌${ok}：${whoMap(m[2])}（${shot}）｜公開済み`;
+    return `${en ? `Reveal ${ok}: ${whoMap(m[2])} — ${shot} (cards revealed)` : `開牌${ok}：${whoMap(m[2])}（${shot}）｜公開済み`}${suffix}`;
   }
   return null;
 }

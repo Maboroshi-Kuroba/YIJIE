@@ -111,8 +111,9 @@ function ddApply(fn: () => GameState, allowFinished = false) {
 function ddScheduleAi() {
   if (!game.cardGame || state.status !== 'playing') return;
   const d = cardData(state);
-  // 酒馆摊牌结算时当前座位还停在开牌者，不能继续派 AI 行动，否则会反复重绘弹窗
-  if (game.id === 'tavern' && (d as unknown as TavernData).phase !== 'play') return;
+  // 酒馆摊牌结算时不能继续派 AI 行动；开牌阶段若被开者是 AI，则由该 AI 决定磕头/掀桌/接受
+  const tvData = game.id === 'tavern' ? (d as unknown as TavernData) : null;
+  if (tvData && tvData.phase !== 'play' && !(tvData.phase === 'call' && tvData.pendingCall?.target !== 0)) return;
   // 掼蛋玩家受贡时等玩家点牌还贡，不让 AI 抢行动
   if (game.id === 'guandan' && (d as unknown as GdData).pendingBack) return;
   if (d.current === 0) return;

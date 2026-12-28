@@ -1,12 +1,38 @@
 import assert from 'node:assert/strict';
 import {
-  tavern, tavernInit, tavernPlay, tavernChallenge, tavernNext, tavernRestart, tavernSelect,
-  tavernAiStep, isTheme, isWild, mustChallenge, type TavernData, type TCard,
+  tavern, tavernInit, tavernChooseRole, tavernPlay, tavernCall, tavernChallenge,
+  tavernBeg, tavernFlip, tavernPeek, tavernNext, tavernRestart, tavernSelect,
+  tavernAiStep, isTheme, isWild, mustChallenge, ROLES, type TavernData, type TavernRole, type TCard,
 } from '../src/games/tavern';
 import type { GameState } from '../src/types';
 import { games } from '../src/games/index';
 
 const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, rank });
+const acceptCall = (s: GameState): GameState => {
+  const d = s.data as TavernData;
+  return d.phase === 'call' ? tavernChallenge(s, d.pendingCall!.challenger) : s;
+};
+const noBean = (d: TavernData): TavernData => { d.roles = ['goose', 'shark', 'egg', 'goose']; return d; };
+
+// 0. 四选一界面：init 进入 choose，四个角色各占一座、技能次数正确
+{
+  const s = tavern.init();
+  const d = s.data as TavernData;
+  assert.equal(d.phase, 'choose', '开局先四选一');
+  assert.equal(tavern.actions!(s)?.length, 4, '四个角色可选');
+  for (const role of ROLES) {
+    const picked = tavernChooseRole(s, role);
+    const pd = picked.data as TavernData;
+    assert.equal(pd.phase, 'play');
+    assert.equal(pd.chooseRole, role);
+    assert.equal(new Set(pd.roles).size, 4, '四角色各一座');
+    assert.equal(pd.roles[0], role);
+    assert.deepEqual(pd.skillLeft, pd.roles.map(r => r === 'bean' ? 0 : 2));
+    assert.deepEqual(pd.hands.map(h => h.length), [5, 5, 5, 5]);
+    if (pd.impostor >= 1) assert.equal(pd.roles[pd.impostor], 'bean', '双面人强制小糖豆');
+  }
+  console.log('tavern: four roles choose & assignment ok');
+}
 
 // 1. 开局：四人各 5 张、主题绝不为方片、每座三发两空一实
 {
@@ -28,7 +54,7 @@ const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, ran
 // 2. 出牌：1~3 张，超量/空选拒绝，出完牌轮到下家
 {
   const s = tavernInit(11);
-  const d = structuredClone(s.data as TavernData);
+  const d = noBean(structuredClone(s.data as TavernData));
   d.current = 0;
   const empty = tavernPlay({ ...s, data: d }, 0, []);
   assert.equal(empty.moves, s.moves, '空选不应算一步');
@@ -45,7 +71,7 @@ const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, ran
 // 2b. 下家无牌直接跳过；全员无牌才重发
 {
   const base = tavernInit(41);
-  const d = structuredClone(base.data as TavernData);
+  const d = noBean(structuredClone(base.data as TavernData));
   d.current = 0;
   d.hands[3] = [];   // 东家已出完 → 跳过
   const skipped = tavernPlay({ ...base, data: structuredClone(d) }, 0, [0]);
@@ -65,7 +91,7 @@ const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, ran
 // 2c. 场上多人但只剩一家有牌 → 只能开牌，出牌入口也要转成开牌
 {
   const base = tavernInit(53);
-  const d = structuredClone(base.data as TavernData);
+  const d = noBean(structuredClone(base.data as TavernData));
   d.current = 0;
   d.alive = [true, true, true, false];
   d.hands = [d.hands[0], [], [], []];
@@ -73,10 +99,12 @@ const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, ran
   d.ammo[2] = [0];
   assert.equal(mustChallenge(d, 0), true, '仅玩家有牌且上家不是自己 → 必须开牌');
   const forced = tavernPlay({ ...base, data: structuredClone(d) }, 0, [0]);
-  assert.equal((forced.data as TavernData).phase, 'reveal', '出牌入口应转为开牌结算');
+  assert.equal((forced.data as TavernData).phase, 'call', '出牌入口应转为开牌阶段');
   assert.equal((forced.data as TavernData).hands[0].length, 5, '强制开牌不能消耗手牌');
+  const resolved = acceptCall(forced);
+  assert.equal((resolved.data as TavernData).phase, 'reveal', '接受开牌后进入摊牌');
   const ai = tavernAiStep({ ...base, data: structuredClone(d) }, 0, 'beginner');
-  assert.equal((ai.data as TavernData).phase, 'reveal', 'AI 同样必须开牌');
+  assert.notEqual((ai.data as TavernData).phase, 'play', 'AI 同样必须开牌');
   console.log('tavern: forced challenge when only one hand left ok');
 }
 
@@ -84,7 +112,7 @@ const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, ran
 {
   const base = tavernInit(19);
   const mk = (cards: TCard[], punishedAmmo: number[]) => {
-    const d = structuredClone(base.data as TavernData);
+    const d = noBean(structuredClone(base.data as TavernData));
     d.current = 0;
     d.lastPlay = { seat: 3, cards };
     d.ammo[3] = [...punishedAmmo];
@@ -113,14 +141,15 @@ const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, ran
   const ad = after.data as TavernData;
   assert.equal(ad.hands[hd.outOrder[0]].length, 0, '淘汰者不再发牌');
   assert.equal(ad.hands.filter(h => h.length === 5).length, 3, '其余三人各 5 张');
-  assert.ok(ad.theme >= 0 && ad.theme <= 2, '新局重定主题');
+  assert.ok(ad.theme >= 0 && ad.theme <= 2, '下一轮重定主题');
+  assert.match(after.message, /下一轮/, '术语应为下一轮');
   console.log('tavern: challenge / punishment / redeal ok');
 }
 
 // 3b. 信息隐藏：出牌消息只报张数，不泄露牌面
 {
   const s = tavernInit(31);
-  const d = structuredClone(s.data as TavernData);
+  const d = noBean(structuredClone(s.data as TavernData));
   d.current = 0;
   const played = tavernPlay({ ...s, data: d }, 0, [0, 1]);
   assert.ok(!/[♠♥♣♦]/.test(played.message), `出牌消息不能报花色：${played.message}`);
@@ -129,10 +158,10 @@ const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, ran
   console.log('tavern: hidden face message ok');
 }
 
-// 3c. 摊牌结果可关闭，但不推进牌局；下一局重新可展示
+// 3c. 摊牌结果可关闭，但不推进牌局；下一轮重新可展示
 {
   const base = tavernInit(23);
-  const d = structuredClone(base.data as TavernData);
+  const d = noBean(structuredClone(base.data as TavernData));
   d.current = 0;
   d.lastPlay = { seat: 3, cards: [card('x', d.theme === 0 ? 1 : 0, 5)] };
   d.ammo[3] = [0, 0, 1];
@@ -143,15 +172,124 @@ const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, ran
   assert.equal((closed.data as TavernData).reveal, (challenged.data as TavernData).reveal, '关闭不能丢摊牌数据');
   assert.equal(closed.moves, challenged.moves, '关闭不算一步');
   const next = tavernNext(closed);
-  assert.equal((next.data as TavernData).revealDismissed, false, '新一局恢复可展示');
+  assert.equal((next.data as TavernData).revealDismissed, false, '下一轮恢复可展示');
   console.log('tavern: reveal dismiss & reset ok');
 }
 
-// 4. 完整自动对局：AI 出牌与开牌交替，最终剩一人并结算
+// 3d. 大鹅偷看：首次消耗 1 次机会并开启本轮窗口，同轮内不限次
+{
+  const base = tavernInit(67);
+  const d = noBean(structuredClone(base.data as TavernData));
+  d.roles[0] = 'goose'; d.skillLeft[0] = 2; d.peekOpen = [false, false, false, false];
+  const s = { ...base, data: d };
+  const first = tavernPeek(s, 0, 1);
+  const fd = first.data as TavernData;
+  assert.equal(fd.skillLeft[0], 1, '首次偷看消耗一次机会');
+  assert.equal(fd.peekOpen[0], true);
+  assert.equal(fd.peekView?.target, 1);
+  assert.deepEqual(fd.peekView?.cards.map(c => c.id), fd.hands[1].map(c => c.id), '看到目标真实手牌');
+  const second = tavernPeek(first, 0, 3);
+  assert.equal((second.data as TavernData).skillLeft[0], 1, '同一轮再偷看不再扣次数');
+  assert.equal((second.data as TavernData).peekView?.target, 3);
+  const next = tavernNext({ ...second, data: { ...(second.data as TavernData), phase: 'reveal', reveal: { cards: [], ok: true, challenger: 0, target: 1, live: true, revived: false, shot: 0 } } });
+  assert.equal((next.data as TavernData).peekOpen[0], false, '下一轮窗口重置');
+  const third = tavernPeek(next, 0, 2);
+  assert.equal((third.data as TavernData).skillLeft[0], 0, '第二轮偷看再扣一次');
+  assert.equal(tavernPeek(third, 0, 1).data === (third.data as TavernData), true, '第二轮窗口内仍可不限次');
+  const round3 = tavernNext({ ...third, data: { ...(third.data as TavernData), phase: 'reveal', reveal: { cards: [], ok: true, challenger: 0, target: 1, live: true, revived: false, shot: 0 } } });
+  const beforeDenied = structuredClone(round3);
+  assert.equal(tavernPeek(round3, 0, 1).moves, beforeDenied.moves, '2 次机会用尽后下一轮不能偷看');
+  console.log('tavern: goose peek window & 2 charges ok');
+}
+
+// 3e. 鲨鱼磕头：开牌阶段取消开牌；2 次、单挑不可用
+{
+  const base = tavernInit(71);
+  const d = noBean(structuredClone(base.data as TavernData));
+  d.roles = ['goose', 'goose', 'goose', 'shark'];
+  d.skillLeft = [2, 2, 2, 2];
+  d.current = 0;
+  d.lastPlay = { seat: 3, cards: [card('x', d.theme === 0 ? 1 : 0, 6)] };
+  d.ammo[3] = [1];
+  const s = { ...base, data: d };
+  const call = tavernCall(s, 0);
+  assert.equal((call.data as TavernData).phase, 'call', '被开者是鲨鱼 → 进入开牌阶段');
+  assert.equal((call.data as TavernData).current, 3);
+  const begged = tavernBeg(call, 3);
+  assert.equal((begged.data as TavernData).phase, 'play', '磕头取消开牌');
+  assert.equal((begged.data as TavernData).reveal, null, '不摊牌');
+  assert.equal((begged.data as TavernData).alive[3], true, '不吃枪');
+  assert.equal((begged.data as TavernData).skillLeft[3], 1, '消耗一次磕头');
+  // 双人单挑时磕头不可用
+  const duel = structuredClone(begged.data as TavernData);
+  duel.phase = 'call'; duel.current = 3; duel.pendingCall = { challenger: 0, target: 3 };
+  duel.alive = [true, false, false, true];
+  assert.equal(tavernBeg({ ...begged, data: duel }, 3).moves, begged.moves, '单挑不可用磕头');
+  console.log('tavern: shark beg & 1v1 restriction ok');
+}
+
+// 3f. 小糖豆赖皮：唯一被动，首次中实弹变鬼魂继续；再次中实弹淘汰
+{
+  const base = tavernInit(83);
+  const d = noBean(structuredClone(base.data as TavernData));
+  d.roles = ['goose', 'goose', 'goose', 'bean'];
+  d.skillLeft = [2, 2, 2, 0];
+  d.current = 0;
+  d.lastPlay = { seat: 3, cards: [card('x', d.theme === 0 ? 1 : 0, 6)] };
+  d.ammo[3] = [1];
+  const s = { ...base, data: d };
+  const first = tavernChallenge(s, 0);
+  const fd = first.data as TavernData;
+  assert.equal(fd.alive[3], true, '赖皮免第一次实弹');
+  assert.equal(fd.ghost[3], true, '变成鬼魂');
+  assert.equal(fd.laiUsed[3], true);
+  assert.equal(fd.reveal?.revived, true);
+  assert.match(first.message, /谁说我死了/);
+  const s2 = tavernNext(first);
+  const d2 = structuredClone(s2.data as TavernData);
+  d2.current = 0;
+  d2.lastPlay = { seat: 3, cards: [card('y', d2.theme === 0 ? 1 : 0, 7)] };
+  d2.ammo[3] = [1];
+  const second = tavernChallenge({ ...s2, data: d2 }, 0);
+  assert.equal((second.data as TavernData).alive[3], false, '鬼魂再次中实弹才淘汰');
+  assert.equal((second.data as TavernData).ghost[3], false);
+  console.log('tavern: bean soul passive ok');
+}
+
+// 3g. 蛋仔掀桌：强制全场重新发牌，技能次数 2 次，保留弹药
+{
+  const base = tavernInit(97);
+  const d = noBean(structuredClone(base.data as TavernData));
+  d.roles = ['egg', 'goose', 'goose', 'goose'];
+  d.skillLeft = [2, 2, 2, 2];
+  const beforeAmmo = structuredClone(d.ammo);
+  const beforeSeq = d.dealSeq;
+  const s = { ...base, data: d };
+  const flipped = tavernFlip(s, 0);
+  const fd = flipped.data as TavernData;
+  assert.equal(fd.dealSeq, beforeSeq + 1, '重新发牌');
+  assert.deepEqual(fd.hands.map(h => h.length), [5, 5, 5, 5]);
+  assert.deepEqual(fd.ammo, beforeAmmo, '弹药保留');
+  assert.equal(fd.skillLeft[0], 1);
+  const flipped2 = tavernFlip(flipped, 0);
+  assert.equal((flipped2.data as TavernData).skillLeft[0], 0);
+  assert.equal(tavernFlip(flipped2, 0), flipped2, '两次用尽');
+  // 被开牌阶段也能掀桌
+  const callee = structuredClone(flipped2.data as TavernData);
+  callee.phase = 'call'; callee.current = 0; callee.pendingCall = { challenger: 3, target: 0 };
+  callee.roles = ['goose', 'goose', 'goose', 'goose'];
+  callee.skillLeft = [2, 2, 2, 2];
+  callee.roles[0] = 'egg';
+  const duringCall = tavernFlip({ ...flipped2, data: callee }, 0);
+  assert.equal((duringCall.data as TavernData).phase, 'play', '开牌阶段掀桌可打断');
+  console.log('tavern: egg flip table ok');
+}
+
+// 4. 完整自动对局：AI 出牌/开牌/技能交替，最终剩一人并结算
 {
   let st = tavernInit(2026);
   let steps = 0;
-  while (st.status === 'playing' && steps < 400) {
+  while (st.status === 'playing' && steps < 600) {
     const d = st.data as TavernData;
     if (d.phase === 'reveal') st = tavernNext(st);
     else st = tavernAiStep(st, d.current, 'master');
@@ -176,6 +314,8 @@ const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, ran
   assert.equal(rd.outOrder.length, 0);
   assert.equal(rd.hands.filter(h => h.length === 5).length, 4, '四人重新各 5 张');
   assert.equal(rd.reveal, null);
+  assert.equal(rd.chooseRole, d.chooseRole, '再来一局保留所选角色');
+  assert.deepEqual(rd.skillLeft, rd.roles.map(r => r === 'bean' ? 0 : 2), '再来一局技能次数重置');
   assert.equal(restarted.moves, 0, '重新开局步数清零');
   assert.equal(rd.dealSeq, d.dealSeq + 1, '发牌序号递增以便重播发牌场景');
   console.log(`tavern: full self-play ends in ${steps} steps, over dismiss/restart ok`);
@@ -195,6 +335,8 @@ const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, ran
 // 选牌最多 3 张
 {
   const s = tavernInit(5);
+  const d = s.data as TavernData;
+  d.current = 0;
   let st = s;
   for (let i = 0; i < 5; i++) st = tavernSelect(st, i);
   assert.equal(((st.data as TavernData).selected).length, 3, '最多只能选 3 张');
@@ -215,16 +357,18 @@ const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, ran
   console.log('tavern: suit-only card face ok');
 }
 
-// 彩蛋：约 1/4 概率有 AI 座位被双面人顶替；种子可复现，座位只在 1/2/3，且一定不是玩家
+// 彩蛋：约 1/4 概率有 AI 座位被双面人顶替；座位只在 1/2/3，且强制小糖豆
 {
   let withImpostor = 0;
   for (let seed = 1; seed <= 400; seed++) {
     const d = tavernInit(seed).data as TavernData;
     assert.ok(d.impostor === -1 || (d.impostor >= 1 && d.impostor <= 3), `种子 ${seed} 的双面人座位非法：${d.impostor}`);
-    if (d.impostor >= 1) withImpostor++;
+    if (d.impostor >= 1) {
+      withImpostor++;
+      assert.equal(d.roles[d.impostor], 'bean', `种子 ${seed} 双面人不是小糖豆`);
+    }
   }
   assert.ok(withImpostor > 40 && withImpostor < 160, `双面人出现率应在 1/4 左右，实际 ${withImpostor}/400`);
-  // 同一种子必得同一结果
   assert.equal((tavernInit(123).data as TavernData).impostor, (tavernInit(123).data as TavernData).impostor);
   // 整场固定：连续发牌、重发牌都不换座位
   for (let seed = 1; seed <= 60; seed++) {
@@ -234,20 +378,19 @@ const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, ran
       const d = s.data as TavernData;
       if (d.phase === 'reveal') s = tavernNext(s);
       else if (d.phase === 'over') break;
-      else {
-        const seat = d.current;
-        s = seat === 0 ? tavernPlay(s, 0, d.selected.length ? d.selected : d.hands[0].length ? [0] : [])
-          : tavernAiStep(s, seat, 'normal');
-      }
+      else if (d.phase === 'call') s = d.current === 0 ? tavernChallenge(s, d.pendingCall!.challenger) : tavernAiStep(s, d.current, 'normal');
+      else s = d.current === 0 ? tavernPlay(s, 0, d.selected.length ? d.selected : d.hands[0].length ? [0] : [])
+        : tavernAiStep(s, d.current, 'normal');
       assert.equal((s.data as TavernData).impostor, first, `种子 ${seed} 第 ${i + 1} 步双面人换了座位`);
       if ((s.data as TavernData).phase === 'over') break;
     }
   }
   // 整局结束点「再来一局」才算新的一场，字段始终合法
   let s = tavernInit(9);
-  for (let step = 0; step < 300 && (s.data as TavernData).phase !== 'over'; step++) {
+  for (let step = 0; step < 600 && (s.data as TavernData).phase !== 'over'; step++) {
     const d = s.data as TavernData;
     if (d.phase === 'reveal') s = tavernNext(s);
+    else if (d.phase === 'call') s = d.current === 0 ? tavernChallenge(s, d.pendingCall!.challenger) : tavernAiStep(s, d.current, 'normal');
     else if (d.current === 0) s = tavernPlay(s, 0, d.hands[0].length ? [0] : []);
     else s = tavernAiStep(s, d.current, 'normal');
   }
@@ -256,6 +399,7 @@ const card = (id: string, suit: number, rank: number): TCard => ({ id, suit, ran
     s = tavernRestart(s);
     const im = (s.data as TavernData).impostor;
     assert.ok(im === -1 || (im >= 1 && im <= 3));
+    if (im >= 1) assert.equal((s.data as TavernData).roles[im], 'bean');
   }
 }
 console.log('tavern: impostor easter egg ok');
