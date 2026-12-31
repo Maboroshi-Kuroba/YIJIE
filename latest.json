@@ -1,17 +1,17 @@
 {
-  "version": "1.2.12",
+  "version": "1.2.13",
   "pubDate": "2026-12-31",
-  "notes": "修复 3D 视角棋子点击拾取与高亮环错位",
+  "notes": "默认安装到 E 盘、修复 3D 棋子点击",
   "files": {
     "setup": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.12/YIJIE-1.2.12-Setup.exe",
-      "size": 140819245,
-      "sha256": "76c03b6b5fcaa207aa9c86551fb939b23b0edf3f47f955f980f65c037de8ab8f"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.13/YIJIE-1.2.13-Setup.exe",
+      "size": 140819451,
+      "sha256": "9d6fdb6191a14caeaec5a6bb18a2d82b4c7df0b7334bcb3a04d88c0bc098e5d3"
     },
     "portable": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.12/YIJIE-1.2.12-Portable.exe",
-      "size": 126246925,
-      "sha256": "9c6c64c37946400a5d62d13e7d2e17e0b5272e8a4ce6b6f149a9348aa7caaf81"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.13/YIJIE-1.2.13-Portable.exe",
+      "size": 126258890,
+      "sha256": "efc249438982a57f937b5860f7c8e10ec0791ac7bba416220c6081e288dc931e"
     }
   }
 }
