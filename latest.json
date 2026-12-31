@@ -1,17 +1,17 @@
 {
-  "version": "1.2.11",
+  "version": "1.2.12",
   "pubDate": "2026-12-31",
-  "notes": "全棋类真 GLB 3D 棋子、黑白棋新手难度、隐藏固定更新源",
+  "notes": "修复 3D 视角棋子点击拾取与高亮环错位",
   "files": {
     "setup": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.11/YIJIE-1.2.11-Setup.exe",
-      "size": 140816812,
-      "sha256": "b05211ddb4ec7aa0c6915e5a99323f461c47e3d19116055872cdcb0d5383db3e"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.12/YIJIE-1.2.12-Setup.exe",
+      "size": 140819245,
+      "sha256": "76c03b6b5fcaa207aa9c86551fb939b23b0edf3f47f955f980f65c037de8ab8f"
     },
     "portable": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.11/YIJIE-1.2.11-Portable.exe",
-      "size": 126227218,
-      "sha256": "298e77d0daa9ffff9c82f9d2e01723970a4f816f3c937a1bdeabc4cc57fa7a18"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.12/YIJIE-1.2.12-Portable.exe",
+      "size": 126246925,
+      "sha256": "9c6c64c37946400a5d62d13e7d2e17e0b5272e8a4ce6b6f149a9348aa7caaf81"
     }
   }
 }
