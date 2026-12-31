@@ -1,17 +1,17 @@
 {
-  "version": "1.2.10",
-  "pubDate": "2026-12-28",
-  "notes": "清理双面酒馆解释性文案",
+  "version": "1.2.11",
+  "pubDate": "2026-12-31",
+  "notes": "全棋类真 GLB 3D 棋子、黑白棋新手难度、隐藏固定更新源",
   "files": {
     "setup": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.10/YIJIE-1.2.10-Setup.exe",
-      "size": 135101618,
-      "sha256": "4dae40b3c72ca05befe62226b10e9dc6e7467bbc99c21951e9c30f8f26675962"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.11/YIJIE-1.2.11-Setup.exe",
+      "size": 140816812,
+      "sha256": "b05211ddb4ec7aa0c6915e5a99323f461c47e3d19116055872cdcb0d5383db3e"
     },
     "portable": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.10/YIJIE-1.2.10-Portable.exe",
-      "size": 121821063,
-      "sha256": "51db1110272d87e9112109ab4ffa7a0fd9ca127f89f315b192a949be3b0a67c9"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.11/YIJIE-1.2.11-Portable.exe",
+      "size": 126227218,
+      "sha256": "298e77d0daa9ffff9c82f9d2e01723970a4f816f3c937a1bdeabc4cc57fa7a18"
     }
   }
 }
