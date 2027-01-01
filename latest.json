@@ -1,17 +1,17 @@
 {
-  "version": "1.2.13",
-  "pubDate": "2026-12-31",
-  "notes": "默认安装到 E 盘、修复 3D 棋子点击",
+  "version": "1.2.14",
+  "pubDate": "2027-01-01",
+  "notes": "将棋双面升变刻字、3D 持驹台与棋盘坐标，修复 3D 落点提示",
   "files": {
     "setup": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.13/YIJIE-1.2.13-Setup.exe",
-      "size": 140819451,
-      "sha256": "9d6fdb6191a14caeaec5a6bb18a2d82b4c7df0b7334bcb3a04d88c0bc098e5d3"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.14/YIJIE-1.2.14-Setup.exe",
+      "size": 141300558,
+      "sha256": "d0aaa3cc07d28c2a638c8a42fd0acc658799a65dbde9edcf9534b08b44d3e839"
     },
     "portable": {
-      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.13/YIJIE-1.2.13-Portable.exe",
-      "size": 126258890,
-      "sha256": "efc249438982a57f937b5860f7c8e10ec0791ac7bba416220c6081e288dc931e"
+      "url": "https://github.com/Maboroshi-Kuroba/YIJIE/releases/download/v1.2.14/YIJIE-1.2.14-Portable.exe",
+      "size": 127400556,
+      "sha256": "a04fd8e907677054c4513db38f83b1a6a899fc8f3c98c76d383a6e162cc5a716"
     }
   }
 }
